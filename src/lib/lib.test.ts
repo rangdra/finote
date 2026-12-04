@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { formatAmountInput, formatRupiah, parseAmount } from './money'
-import { monthOf, shiftMonth, todayISO } from './date'
+import { applyKey, formatRupiah } from './money'
+import { dayLabel, monthOf, shiftMonth, timeAgo, todayISO } from './date'
+import { initials } from './categoryStyle'
 import { expenseByCategory, summarize } from './summary'
 import type { Category, Transaction } from '../db'
 
@@ -23,16 +24,40 @@ describe('money', () => {
     expect(formatRupiah(-1500000)).toBe('-Rp1.500.000')
     expect(formatRupiah(0)).toBe('Rp0')
   })
-  it('parse & format input', () => {
-    expect(parseAmount('Rp 25.000')).toBe(25000)
-    expect(parseAmount('abc')).toBe(0)
-    expect(parseAmount('9'.repeat(20))).toBe(999999999999999)
-    expect(formatAmountInput(1234567)).toBe('1.234.567')
-    expect(formatAmountInput(0)).toBe('')
+})
+
+describe('keypad', () => {
+  it('tambah, 000, hapus, batas digit', () => {
+    expect(applyKey(0, '0')).toBe(0)
+    expect(applyKey(0, '5')).toBe(5)
+    expect(applyKey(25, '000')).toBe(25000)
+    expect(applyKey(0, '000')).toBe(0)
+    expect(applyKey(25000, 'back')).toBe(2500)
+    expect(applyKey(7, 'back')).toBe(0)
+    expect(applyKey(999999999999999, '1')).toBe(999999999999999)
+  })
+})
+
+describe('kategori', () => {
+  it('inisial', () => {
+    expect(initials('Makan')).toBe('MA')
+    expect(initials(' uang  saku ')).toBe('US')
+    expect(initials('')).toBe('?')
   })
 })
 
 describe('date', () => {
+  it('label hari & waktu relatif', () => {
+    const today = new Date(2026, 11, 4, 10)
+    expect(dayLabel('2026-12-04', today)).toBe('Hari ini')
+    expect(dayLabel('2026-12-03', today)).toBe('Kemarin')
+    expect(dayLabel('2026-11-30', today)).toBe('Senin, 30 November')
+    const now = Date.parse('2026-12-04T10:00:00Z')
+    expect(timeAgo('2026-12-04T09:59:40Z', now)).toBe('baru saja')
+    expect(timeAgo('2026-12-04T09:55:00Z', now)).toBe('5 menit yang lalu')
+    expect(timeAgo('2026-12-04T08:00:00Z', now)).toBe('2 jam yang lalu')
+  })
+
   it('bulan & tanggal lokal', () => {
     expect(todayISO(new Date(2026, 0, 5))).toBe('2026-01-05')
     expect(monthOf('2026-12-04')).toBe('2026-12')

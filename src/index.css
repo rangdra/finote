@@ -2,11 +2,81 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
-html {
-  background: #e4e4e7;
-  -webkit-tap-highlight-color: transparent;
+:root {
+  --surface: #f4f4f9;
+  --card: #ffffff;
+  --ink: #15151f;
+  --muted: #676779;
+  --line: #ececf3;
+  --brand: #4f46e5;
+  --brand-ink: #ffffff;
+  --brand-soft: #eceafe;
+  --income: #047857;
+  --expense: #e11d48;
+  --pending: #b45309;
+  --card-shadow: 0 1px 2px rgb(21 21 40 / 0.04), 0 8px 24px -8px rgb(21 21 40 / 0.1);
+  --outer: #dcdce6;
 }
-html.dark {
-  background: #000;
+
+.dark {
+  --surface: #0c0c12;
+  --card: #17171f;
+  --ink: #f2f2f7;
+  --muted: #9d9db0;
+  --line: #262631;
+  --brand: #6a61fb;
+  --brand-ink: #ffffff;
+  --brand-soft: #24224a;
+  --income: #34d399;
+  --expense: #fb7185;
+  --pending: #fbbf24;
+  --card-shadow: none;
+  --outer: #000000;
   color-scheme: dark;
+}
+
+@theme inline {
+  --font-sans: 'Poppins', ui-sans-serif, system-ui, sans-serif;
+  --color-surface: var(--surface);
+  --color-card: var(--card);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-brand: var(--brand);
+  --color-brand-ink: var(--brand-ink);
+  --color-brand-soft: var(--brand-soft);
+  --color-income: var(--income);
+  --color-expense: var(--expense);
+  --color-pending: var(--pending);
+  --shadow-card: var(--card-shadow);
+  --shadow-fab: 0 10px 24px -6px rgb(79 70 229 / 0.55);
+}
+
+@layer base {
+  html {
+    background: var(--outer);
+    -webkit-tap-highlight-color: transparent;
+    font-feature-settings: 'tnum';
+  }
+
+  body {
+    caret-color: var(--brand);
+  }
+
+  ::selection {
+    background: var(--brand-soft);
+    color: var(--ink);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--brand);
+    outline-offset: 2px;
+  }
+
+  .no-scrollbar {
+    scrollbar-width: none;
+  }
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
 }

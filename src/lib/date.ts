@@ -24,6 +24,20 @@ const parseLocal = (dateISO: string) => {
 export const monthLabel = (month: string) =>
   parseLocal(month).toLocaleDateString('id-ID', { month: 'long', year: 'numeric' })
 
-/** "2026-12-04" → "Jumat, 4 Desember" */
-export const dayLabel = (dateISO: string) =>
-  parseLocal(dateISO).toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long' })
+/** "2026-12-04" → "Hari ini" / "Kemarin" / "Jumat, 4 Desember" */
+export function dayLabel(dateISO: string, today = new Date()): string {
+  if (dateISO === todayISO(today)) return 'Hari ini'
+  if (dateISO === todayISO(new Date(today.getFullYear(), today.getMonth(), today.getDate() - 1))) return 'Kemarin'
+  return parseLocal(dateISO).toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long' })
+}
+
+const rtf = new Intl.RelativeTimeFormat('id-ID', { numeric: 'auto' })
+
+/** ISO timestamp → "baru saja" / "5 menit yang lalu" / "2 jam yang lalu" / "3 hari yang lalu" */
+export function timeAgo(iso: string, now = Date.now()): string {
+  const min = Math.round((now - Date.parse(iso)) / 60_000)
+  if (min < 1) return 'baru saja'
+  if (min < 60) return rtf.format(-min, 'minute')
+  if (min < 1440) return rtf.format(-Math.round(min / 60), 'hour')
+  return rtf.format(-Math.round(min / 1440), 'day')
+}

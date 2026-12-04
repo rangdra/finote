@@ -1,72 +1,145 @@
+import type { ReactNode } from 'react'
+import { ArrowDownLeft, ArrowUpRight, ReceiptText } from 'lucide-react'
 import type { Category, Transaction } from '../db'
 import { useMonthTransactions, usePendingCount } from '../hooks'
-import { MonthNav } from '../components/MonthNav'
-import { summarize } from '../lib/summary'
+import { useSyncState } from '../sync'
+import { CategoryTile, MonthNav, SectionTitle } from '../components/ui'
+import { expenseByCategory, summarize } from '../lib/summary'
 import { formatRupiah } from '../lib/money'
-import { dayLabel } from '../lib/date'
+import { dayLabel, timeAgo } from '../lib/date'
 
 interface Props {
   month: string
   setMonth: (m: string) => void
   categories: Map<string, Category>
   onEdit: (t: Transaction) => void
+  onAdd: () => void
+  onSeeReport: () => void
 }
 
-export function Home({ month, setMonth, categories, onEdit }: Props) {
+export function Home({ month, setMonth, categories, onEdit, onAdd, onSeeReport }: Props) {
   const txs = useMonthTransactions(month)
   const { income, expense, net } = summarize(txs)
+  const byCategory = expenseByCategory(txs, categories)
   const pending = usePendingCount()
+  const { lastSync, syncing } = useSyncState()
 
   const byDate = new Map<string, Transaction[]>()
   for (const t of [...txs].sort((a, b) => b.date.localeCompare(a.date) || b.createdAt.localeCompare(a.createdAt))) {
     byDate.set(t.date, [...(byDate.get(t.date) ?? []), t])
   }
 
-  return (
-    <div className="flex flex-col gap-4 p-4">
-      <MonthNav month={month} onChange={setMonth} />
-      {pending > 0 && <p className="-mt-2 text-center text-xs text-amber-600 dark:text-amber-400">{pending} belum tersinkron</p>}
+  const syncText = syncing
+    ? 'Menyinkronkan…'
+    : pending
+      ? `${pending} belum tersinkron`
+      : lastSync
+        ? `Tersinkron ${timeAgo(lastSync)}`
+        : 'Belum tersinkron'
 
-      <section className="grid grid-cols-3 gap-2 rounded-2xl bg-zinc-100 p-4 text-center dark:bg-zinc-900">
-        <Stat label="Pemasukan" value={income} className="text-emerald-600 dark:text-emerald-400" />
-        <Stat label="Pengeluaran" value={expense} className="text-red-500" />
-        <Stat label="Selisih" value={net} />
+  return (
+    <div className="flex flex-col gap-6 px-5 pt-4 pb-6">
+      <header>
+        <p className="text-[22px] font-bold tracking-tight text-brand">My Finote</p>
+        <p className={`text-[11px] font-medium uppercase tracking-[0.08em] ${pending && !syncing ? 'text-pending' : 'text-muted'}`}>
+          {syncText}
+        </p>
+      </header>
+
+      <section aria-label="Ringkasan bulan" className="rounded-3xl bg-brand p-5 text-white shadow-fab">
+        <div className="-mx-2 -mt-1 flex justify-center">
+          <MonthNav month={month} onChange={setMonth} tone="onBrand" />
+        </div>
+        <div className="mt-3 text-center">
+          <p className="text-sm text-white/85">Selisih bulan ini</p>
+          <p className="mt-1 text-[34px] leading-tight font-semibold tracking-tight break-all">{formatRupiah(net)}</p>
+        </div>
+        <div className="mt-5 grid grid-cols-2 gap-2">
+          <Stat icon={<ArrowDownLeft className="size-3.5" />} label="Pemasukan" value={income} />
+          <Stat icon={<ArrowUpRight className="size-3.5" />} label="Pengeluaran" value={expense} />
+        </div>
       </section>
 
+      {byCategory.length > 0 && (
+        <section className="flex flex-col gap-3">
+          <SectionTitle
+            action={
+              <button onClick={onSeeReport} className="text-sm font-medium text-brand">
+                Lihat laporan
+              </button>
+            }
+          >
+            Pengeluaran per kategori
+          </SectionTitle>
+          <ul className="no-scrollbar -mx-5 flex snap-x scroll-px-5 gap-3 overflow-x-auto px-5 pb-2">
+            {byCategory.map((c) => (
+              <li key={c.categoryId} className="flex min-w-40 snap-start items-center gap-3 rounded-2xl bg-card p-3 shadow-card">
+                <CategoryTile id={c.categoryId} name={c.name} />
+                <div className="min-w-0">
+                  <p className="truncate text-sm text-muted">{c.name}</p>
+                  <p className="text-[15px] font-semibold whitespace-nowrap">{formatRupiah(c.total)}</p>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
       {txs.length === 0 ? (
-        <p className="py-16 text-center text-zinc-500">Belum ada transaksi bulan ini.<br />Ketuk + untuk mencatat.</p>
+        <section className="flex flex-col items-center gap-3 rounded-2xl bg-card px-6 py-10 text-center shadow-card">
+          <span className="grid size-12 place-items-center rounded-2xl bg-brand-soft text-brand">
+            <ReceiptText className="size-6" />
+          </span>
+          <div>
+            <p className="font-semibold">Belum ada transaksi</p>
+            <p className="mt-1 text-sm text-muted">Catatan bulan ini akan muncul di sini.</p>
+          </div>
+          <button onClick={onAdd} className="mt-1 rounded-full bg-brand px-5 py-2.5 text-sm font-medium text-brand-ink">
+            Catat transaksi
+          </button>
+        </section>
       ) : (
-        [...byDate].map(([date, items]) => (
-          <section key={date}>
-            <h2 className="mb-1 px-1 text-xs font-medium text-zinc-500">{dayLabel(date)}</h2>
-            <ul className="divide-y divide-zinc-100 rounded-2xl bg-zinc-50 dark:divide-zinc-800 dark:bg-zinc-900">
-              {items.map((t) => (
-                <li key={t.id}>
-                  <button onClick={() => onEdit(t)} className="flex w-full items-center gap-3 px-4 py-3 text-left">
-                    <div className="min-w-0 flex-1">
-                      <div className="font-medium">{categories.get(t.categoryId)?.name ?? 'Tanpa kategori'}</div>
-                      {t.note && <div className="truncate text-sm text-zinc-500">{t.note}</div>}
-                    </div>
-                    <div className={`font-semibold tabular-nums ${t.type === 'income' ? 'text-emerald-600 dark:text-emerald-400' : ''}`}>
-                      {t.type === 'income' ? '+' : '−'}
-                      {formatRupiah(t.amount)}
-                    </div>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </section>
-        ))
+        [...byDate].map(([date, items]) => {
+          const day = summarize(items).net
+          return (
+            <section key={date} className="flex flex-col gap-3">
+              <SectionTitle action={<span className="text-sm text-muted">{formatRupiah(day)}</span>}>{dayLabel(date)}</SectionTitle>
+              <ul className="divide-y divide-line rounded-2xl bg-card shadow-card">
+                {items.map((t) => {
+                  const cat = categories.get(t.categoryId)
+                  return (
+                    <li key={t.id}>
+                      <button onClick={() => onEdit(t)} className="flex w-full items-center gap-3 px-4 py-3.5 text-left">
+                        <CategoryTile id={t.categoryId} name={cat?.name ?? '?'} />
+                        <div className="min-w-0 flex-1">
+                          <p className="truncate font-medium">{cat?.name ?? 'Tanpa kategori'}</p>
+                          <p className="truncate text-sm text-muted">{t.note || (t.type === 'income' ? 'Pemasukan' : 'Pengeluaran')}</p>
+                        </div>
+                        <p className={`font-semibold whitespace-nowrap ${t.type === 'income' ? 'text-income' : ''}`}>
+                          {t.type === 'income' ? '+' : '−'}
+                          {formatRupiah(t.amount)}
+                        </p>
+                      </button>
+                    </li>
+                  )
+                })}
+              </ul>
+            </section>
+          )
+        })
       )}
     </div>
   )
 }
 
-function Stat({ label, value, className = '' }: { label: string; value: number; className?: string }) {
+function Stat({ icon, label, value }: { icon: ReactNode; label: string; value: number }) {
   return (
-    <div className="min-w-0">
-      <div className="text-xs text-zinc-500">{label}</div>
-      <div className={`truncate text-sm font-semibold tabular-nums ${className}`}>{formatRupiah(value)}</div>
+    <div className="min-w-0 rounded-2xl bg-white/12 px-3.5 py-3">
+      <p className="flex items-center gap-1.5 text-xs text-white/85">
+        <span className="grid size-5 place-items-center rounded-full bg-white/20">{icon}</span>
+        {label}
+      </p>
+      <p className="mt-1.5 truncate text-[15px] font-semibold">{formatRupiah(value)}</p>
     </div>
   )
 }

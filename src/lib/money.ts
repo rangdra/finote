@@ -5,13 +5,11 @@ export function formatRupiah(n: number): string {
   return (n < 0 ? '-' : '') + 'Rp' + fmt.format(Math.abs(n))
 }
 
-/** 25000 → "25.000", 0 → "" (untuk isi input) */
-export function formatAmountInput(n: number): string {
-  return n > 0 ? fmt.format(n) : ''
-}
+export type KeypadKey = '0' | '1' | '2' | '3' | '4' | '5' | '6' | '7' | '8' | '9' | '000' | 'back'
 
-/** Ambil angka dari teks bebas: "Rp 25.000" → 25000. Maks 15 digit agar tetap aman sebagai Number. */
-export function parseAmount(s: string): number {
-  const digits = s.replace(/\D/g, '').slice(0, 15)
-  return digits ? Number(digits) : 0
+/** Tombol keypad nominal: tambah digit di kanan, atau hapus digit terakhir. Maks 15 digit. */
+export function applyKey(amount: number, key: KeypadKey): number {
+  if (key === 'back') return Math.floor(amount / 10)
+  const next = String(amount === 0 ? '' : amount) + key
+  return next.length > 15 ? amount : Number(next)
 }

@@ -1,7 +1,10 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
+import { Delete, Trash2, X } from 'lucide-react'
 import { deleteTransaction, saveTransaction, type Category, type Transaction, type TxType } from '../db'
-import { formatAmountInput, parseAmount } from '../lib/money'
+import { applyKey, type KeypadKey } from '../lib/money'
 import { todayISO } from '../lib/date'
+import { categoryColor } from '../lib/categoryStyle'
+import { Segmented } from './ui'
 
 interface Props {
   /** undefined = tertutup, null = transaksi baru, objek = edit */
@@ -9,6 +12,9 @@ interface Props {
   categories: Category[]
   onClose: () => void
 }
+
+const KEYS: KeypadKey[] = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '000', '0', 'back']
+const fmt = new Intl.NumberFormat('id-ID')
 
 export function TransactionSheet({ editing, categories, onClose }: Props) {
   const ref = useRef<HTMLDialogElement>(null)
@@ -26,20 +32,24 @@ export function TransactionSheet({ editing, categories, onClose }: Props) {
     setCategoryId(editing?.categoryId ?? '')
     setDate(editing?.date ?? todayISO())
     setNote(editing?.note ?? '')
-    if (!d.open) d.showModal()
+    if (!d.open) {
+      d.showModal()
+      d.focus() // fokus ke dialog, bukan tombol pertama, agar tidak muncul cincin fokus
+    }
   }, [editing])
 
   // kategori arsip tetap tampil kalau sedang dipakai transaksi yang diedit
   const options = categories.filter((c) => c.type === type && (!c.archivedAt || c.id === editing?.categoryId))
+  const selected = categories.find((c) => c.id === categoryId)
+  const canSave = amount > 0 && !!categoryId && !!date
 
   function changeType(t: TxType) {
     setType(t)
-    if (categories.find((c) => c.id === categoryId)?.type !== t) setCategoryId('')
+    if (selected?.type !== t) setCategoryId('')
   }
 
-  async function submit(e: FormEvent) {
-    e.preventDefault()
-    if (amount <= 0 || !categoryId || !date) return
+  async function save() {
+    if (!canSave) return
     await saveTransaction({ id: editing?.id, type, amount, categoryId, date, note: note.trim() })
     onClose()
   }
@@ -50,92 +60,131 @@ export function TransactionSheet({ editing, categories, onClose }: Props) {
     onClose()
   }
 
-  const seg = (active: boolean) =>
-    `flex-1 rounded-lg py-2 text-sm font-medium ${active ? 'bg-white shadow dark:bg-zinc-700' : 'text-zinc-500'}`
-  const field = 'w-full rounded-xl bg-zinc-100 px-4 py-3 outline-none focus:ring-2 focus:ring-emerald-500 dark:bg-zinc-800'
+  // keyboard fisik (browser desktop): angka, Backspace, Enter
+  function onKeyDown(e: KeyboardEvent) {
+    if (e.target instanceof HTMLInputElement) return
+    if (/^[0-9]$/.test(e.key)) setAmount((a) => applyKey(a, e.key as KeypadKey))
+    else if (e.key === 'Backspace') setAmount((a) => applyKey(a, 'back'))
+    else if (e.key === 'Enter') save()
+    else return
+    e.preventDefault()
+  }
+
+  const typeLabel = type === 'income' ? 'Pemasukan' : 'Pengeluaran'
 
   return (
     <dialog
       ref={ref}
+      tabIndex={-1}
       onClose={onClose}
+      onKeyDown={onKeyDown}
       aria-label={editing ? 'Edit transaksi' : 'Tambah transaksi'}
-      className="mx-auto mt-auto mb-0 w-full max-w-[480px] max-h-[90dvh] rounded-t-2xl bg-white p-0 text-zinc-900 backdrop:bg-black/60 dark:bg-zinc-900 dark:text-zinc-100"
+      className="mx-auto mt-auto mb-0 max-h-[94dvh] w-full max-w-[480px] overflow-y-auto rounded-t-[28px] bg-surface p-0 text-ink outline-none backdrop:bg-black/50 backdrop:backdrop-blur-[2px]"
     >
-      <form onSubmit={submit} className="flex flex-col gap-4 p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
+      <div className="flex flex-col gap-4 px-5 pt-2 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
+        <div className="mx-auto h-1 w-10 rounded-full bg-line" aria-hidden />
+
         <div className="flex items-center justify-between">
-          <h2 className="text-lg font-semibold">{editing ? 'Edit transaksi' : 'Tambah transaksi'}</h2>
-          <button type="button" onClick={onClose} className="text-sm text-zinc-500">
-            Batal
+          <button type="button" onClick={onClose} aria-label="Tutup" className="grid size-10 place-items-center rounded-full text-muted hover:bg-line">
+            <X className="size-5" />
           </button>
+          <h2 className="font-semibold">{editing ? 'Edit transaksi' : 'Transaksi baru'}</h2>
+          {editing ? (
+            <button type="button" onClick={remove} aria-label="Hapus transaksi" className="grid size-10 place-items-center rounded-full text-expense hover:bg-line">
+              <Trash2 className="size-5" />
+            </button>
+          ) : (
+            <span className="size-10" />
+          )}
         </div>
 
-        <div className="flex gap-1 rounded-xl bg-zinc-100 p-1 dark:bg-zinc-800" role="group" aria-label="Jenis">
-          <button type="button" className={seg(type === 'expense')} aria-pressed={type === 'expense'} onClick={() => changeType('expense')}>
-            Pengeluaran
-          </button>
-          <button type="button" className={seg(type === 'income')} aria-pressed={type === 'income'} onClick={() => changeType('income')}>
-            Pemasukan
-          </button>
+        <Segmented
+          label="Jenis"
+          value={type}
+          onChange={changeType}
+          options={[
+            ['expense', 'Pengeluaran'],
+            ['income', 'Pemasukan'],
+          ]}
+        />
+
+        <div className="py-1 text-center" aria-live="polite">
+          <p className="flex items-baseline justify-center gap-1.5">
+            <span className="text-xl font-medium text-muted">Rp</span>
+            <span className={`text-[44px] leading-none font-semibold tracking-tight break-all ${amount ? '' : 'text-muted'}`}>{fmt.format(amount)}</span>
+          </p>
+          <p className="mt-2 text-[11px] font-medium uppercase tracking-[0.08em] text-muted">
+            {typeLabel}
+            {selected ? ` · ${selected.name}` : ''}
+          </p>
         </div>
 
-        <label className="flex flex-col gap-1">
-          <span className="text-sm text-zinc-500">Nominal</span>
-          <div className="flex items-center rounded-xl bg-zinc-100 px-4 focus-within:ring-2 focus-within:ring-emerald-500 dark:bg-zinc-800">
-            <span className="text-zinc-500">Rp</span>
-            <input
-              autoFocus
-              inputMode="numeric"
-              placeholder="0"
-              value={formatAmountInput(amount)}
-              onChange={(e) => setAmount(parseAmount(e.target.value))}
-              className="w-full bg-transparent px-2 py-3 text-2xl font-semibold outline-none"
-            />
-          </div>
-        </label>
-
-        <fieldset className="flex flex-col gap-2">
-          <legend className="mb-1 text-sm text-zinc-500">Kategori</legend>
-          <div className="flex flex-wrap gap-2">
-            {options.map((c) => (
-              <button
-                key={c.id}
-                type="button"
-                aria-pressed={categoryId === c.id}
-                onClick={() => setCategoryId(c.id)}
-                className={`rounded-full px-4 py-2 text-sm ${
-                  categoryId === c.id ? 'bg-emerald-600 text-white' : 'bg-zinc-100 dark:bg-zinc-800'
-                }`}
-              >
-                {c.name}
-              </button>
-            ))}
-            {options.length === 0 && <p className="text-sm text-zinc-500">Belum ada kategori. Tambah di Pengaturan.</p>}
-          </div>
+        <fieldset>
+          <legend className="sr-only">Kategori</legend>
+          {options.length === 0 ? (
+            <p className="text-center text-sm text-muted">Belum ada kategori {typeLabel.toLowerCase()}. Tambahkan di tab Kategori.</p>
+          ) : (
+            <div className="no-scrollbar -mx-5 flex gap-2 overflow-x-auto px-5 py-1">
+              {options.map((c) => {
+                const on = c.id === categoryId
+                return (
+                  <button
+                    key={c.id}
+                    type="button"
+                    aria-pressed={on}
+                    onClick={() => setCategoryId(c.id)}
+                    className={`flex shrink-0 items-center gap-2 rounded-full py-2 pr-4 pl-2.5 text-sm font-medium transition-colors ${
+                      on ? 'bg-brand text-brand-ink' : 'bg-card text-ink shadow-card'
+                    }`}
+                  >
+                    <span className="size-2.5 rounded-full" style={{ background: on ? 'currentColor' : categoryColor(c.id) }} aria-hidden />
+                    {c.name}
+                  </button>
+                )
+              })}
+            </div>
+          )}
         </fieldset>
 
-        <label className="flex flex-col gap-1">
-          <span className="text-sm text-zinc-500">Tanggal</span>
-          <input type="date" required value={date} onChange={(e) => setDate(e.target.value)} className={field} />
-        </label>
+        <div className="divide-y divide-line rounded-2xl bg-card shadow-card">
+          <label className="flex items-center justify-between gap-4 px-4 py-3">
+            <span className="text-sm font-medium">Tanggal</span>
+            <input type="date" required value={date} onChange={(e) => setDate(e.target.value)} className="bg-transparent text-right text-sm text-muted outline-none" />
+          </label>
+          <label className="flex items-center justify-between gap-4 px-4 py-3">
+            <span className="text-sm font-medium">Catatan</span>
+            <input
+              value={note}
+              onChange={(e) => setNote(e.target.value)}
+              placeholder="Tambah catatan"
+              className="min-w-0 flex-1 bg-transparent text-right text-sm outline-none placeholder:text-muted"
+            />
+          </label>
+        </div>
 
-        <label className="flex flex-col gap-1">
-          <span className="text-sm text-zinc-500">Catatan (opsional)</span>
-          <input value={note} onChange={(e) => setNote(e.target.value)} className={field} />
-        </label>
+        <div className="grid grid-cols-3 gap-2" role="group" aria-label="Keypad nominal">
+          {KEYS.map((k) => (
+            <button
+              key={k}
+              type="button"
+              onClick={() => setAmount((a) => applyKey(a, k))}
+              aria-label={k === 'back' ? 'Hapus digit' : k}
+              className="grid h-13 place-items-center rounded-2xl bg-card text-xl font-medium shadow-card transition-transform active:scale-95 active:bg-line"
+            >
+              {k === 'back' ? <Delete className="size-6" /> : k}
+            </button>
+          ))}
+        </div>
 
         <button
-          type="submit"
-          disabled={amount <= 0 || !categoryId}
-          className="rounded-xl bg-emerald-600 py-3 font-semibold text-white disabled:opacity-40"
+          type="button"
+          onClick={save}
+          disabled={!canSave}
+          className="h-14 rounded-full bg-brand font-semibold text-brand-ink transition-opacity disabled:bg-card disabled:text-muted disabled:shadow-card"
         >
-          Simpan
+          {amount <= 0 ? 'Masukkan nominal' : !categoryId ? 'Pilih kategori' : 'Simpan'}
         </button>
-        {editing && (
-          <button type="button" onClick={remove} className="py-2 text-sm font-medium text-red-500">
-            Hapus transaksi
-          </button>
-        )}
-      </form>
+      </div>
     </dialog>
   )
 }
