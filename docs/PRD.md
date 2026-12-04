@@ -110,6 +110,11 @@ Tab bar bawah: **Beranda**, **Laporan**, **Pengaturan**. Tombol **+** melayang t
 - Ringkasan (jumlah, periode, total) dikonfirmasi dulu. Transaksi yang sudah ada (tanggal, jenis, nominal, kategori, catatan sama) tidak diimpor ulang.
 - Hasil import ditandai belum tersinkron dan ikut naik ke cloud.
 
+### 4.10 Hapus semua transaksi
+
+- Pengaturan → Data → **Hapus semua transaksi**, dengan konfirmasi berisi jumlah transaksi.
+- Soft delete semua transaksi sehingga ikut terhapus di cloud dan perangkat lain. Kategori tidak disentuh.
+
 ## 5. Model Data
 
 Semua id adalah UUID yang dibuat di klien (agar bisa dibuat offline).

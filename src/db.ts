@@ -92,6 +92,14 @@ export function saveTransaction(
 
 export const deleteTransaction = (id: string) => db.transactions.update(id, { deletedAt: now(), ...touched() })
 
+export const activeTransactionCount = () => db.transactions.filter((t) => !t.deletedAt).count()
+
+/** Hapus semua transaksi (soft delete → ikut terhapus di cloud & perangkat lain). Kategori tidak disentuh. */
+export function clearAllTransactions() {
+  const ts = now()
+  return db.transactions.filter((t) => !t.deletedAt).modify({ deletedAt: ts, updatedAt: ts, dirty: 1 })
+}
+
 export function addCategory(name: string, type: TxType) {
   const ts = now()
   return db.categories.add({ id: crypto.randomUUID(), name, type, archivedAt: null, createdAt: ts, ...touched(), updatedAt: ts })

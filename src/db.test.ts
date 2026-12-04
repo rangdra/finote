@@ -1,6 +1,6 @@
 import 'fake-indexeddb/auto'
 import { beforeEach, describe, expect, it } from 'vitest'
-import { addCategory, archiveCategory, db, importTransactions } from './db'
+import { activeTransactionCount, addCategory, archiveCategory, clearAllTransactions, db, importTransactions } from './db'
 import type { ParsedTx } from './lib/importRows'
 
 const row = (p: Partial<ParsedTx> = {}): ParsedTx => ({ type: 'expense', amount: 5000, categoryName: 'Uang Jajan', date: '2026-12-03', note: 'Jajan', ...p })
@@ -41,5 +41,19 @@ describe('importTransactions', () => {
     await importTransactions([row({ categoryName: 'transport', note: 'ojek' })])
     const imported = await db.transactions.filter((x) => x.note === 'ojek').first()
     expect(imported!.categoryId).not.toBe(old!.id)
+  })
+})
+
+describe('clearAllTransactions', () => {
+  it('soft delete semua transaksi aktif + dirty, kategori tetap', async () => {
+    await importTransactions([row(), row({ amount: 7000 }), row({ type: 'income', categoryName: 'Gaji' })])
+    const cats = await db.categories.count()
+    expect(await activeTransactionCount()).toBe(3)
+    await clearAllTransactions()
+    expect(await activeTransactionCount()).toBe(0)
+    const all = await db.transactions.toArray()
+    expect(all).toHaveLength(3) // baris tetap ada agar penghapusan tersinkron
+    expect(all.every((t) => t.deletedAt && t.dirty === 1 && t.updatedAt === t.deletedAt)).toBe(true)
+    expect(await db.categories.count()).toBe(cats)
   })
 })

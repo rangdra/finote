@@ -1,4 +1,6 @@
-import { CloudCheck, CloudUpload, LogOut, RefreshCw } from 'lucide-react'
+import { CloudCheck, CloudUpload, LogOut, RefreshCw, Trash2 } from 'lucide-react'
+import { useState } from 'react'
+import { activeTransactionCount, clearAllTransactions } from '../db'
 import { usePendingCount, type ThemeMode } from '../hooks'
 import { logout, sync, useSyncState } from '../sync'
 import { SectionTitle, Segmented } from '../components/ui'
@@ -26,6 +28,22 @@ export function Settings({ theme, setTheme, email }: Props) {
       icon: LogOut,
     })
     if (ok) await logout()
+  }
+
+  const [cleared, setCleared] = useState('')
+  async function onClearAll() {
+    const n = await activeTransactionCount()
+    if (!n) return setCleared('Belum ada transaksi untuk dihapus.')
+    const ok = await ask({
+      title: `Hapus ${n} transaksi?`,
+      message: 'Semua pemasukan dan pengeluaran dihapus permanen dari perangkat ini, cloud, dan perangkat lain. Kategori tetap ada.',
+      confirmLabel: 'Hapus semua',
+      tone: 'danger',
+      icon: Trash2,
+    })
+    if (!ok) return
+    await clearAllTransactions()
+    setCleared(`${n} transaksi dihapus.`)
   }
 
   return (
@@ -75,8 +93,19 @@ export function Settings({ theme, setTheme, email }: Props) {
       </section>
 
       <section className="flex flex-col gap-3">
-        <SectionTitle>Import data</SectionTitle>
+        <SectionTitle>Data</SectionTitle>
         <ImportCard />
+        <div className="rounded-2xl bg-card shadow-card">
+          <button onClick={onClearAll} className="flex w-full items-center gap-2 px-4 py-3.5 text-sm font-medium text-expense">
+            <Trash2 className="size-[18px]" />
+            Hapus semua transaksi
+          </button>
+          {cleared && (
+            <p role="status" className="border-t border-line px-4 py-3 text-sm text-muted">
+              {cleared}
+            </p>
+          )}
+        </div>
       </section>
 
       <section className="flex flex-col gap-3">
