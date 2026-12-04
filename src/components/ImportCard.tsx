@@ -4,6 +4,7 @@ import { importTransactions } from '../db'
 import { parseRows, type Cell } from '../lib/importRows'
 import { formatRupiah } from '../lib/money'
 import { ask } from './ConfirmDialog'
+import { Button } from '@/components/ui/button'
 
 type Status = { kind: 'idle' } | { kind: 'busy' } | { kind: 'done' | 'error'; text: string }
 
@@ -61,12 +62,12 @@ export function ImportCard() {
   return (
     <div className="flex flex-col gap-3 rounded-2xl bg-card p-4 shadow-card">
       <div className="flex items-center gap-3">
-        <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-brand-soft text-brand" aria-hidden>
+        <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-accent text-primary" aria-hidden>
           <FileSpreadsheet className="size-5" />
         </span>
         <div className="min-w-0 flex-1">
           <p className="font-medium">Import dari Excel</p>
-          <p className="text-sm text-muted">File .xlsx dengan kolom Periode, Aset, Kategori, Catatan, IDR, Pendapatan/Pengeluaran.</p>
+          <p className="text-sm text-muted-foreground">File .xlsx dengan kolom Periode, Aset, Kategori, Catatan, IDR, Pendapatan/Pengeluaran.</p>
         </div>
       </div>
       <input
@@ -76,14 +77,10 @@ export function ImportCard() {
         onChange={onFile}
         className="hidden"
       />
-      <button
-        onClick={() => input.current?.click()}
-        disabled={busy}
-        className="flex h-11 items-center justify-center gap-2 rounded-full bg-brand-soft text-sm font-medium text-brand disabled:opacity-60"
-      >
-        {busy && <LoaderCircle className="size-4 animate-spin" />}
+      <Button onClick={() => input.current?.click()} disabled={busy} className="h-11 bg-accent text-accent-foreground hover:bg-accent/80">
+        {busy && <LoaderCircle className="animate-spin" />}
         {busy ? 'Memproses…' : 'Pilih file'}
-      </button>
+      </Button>
       {(status.kind === 'done' || status.kind === 'error') && (
         <p role="status" className={`text-sm ${status.kind === 'error' ? 'text-expense' : 'text-income'}`}>
           {status.text}

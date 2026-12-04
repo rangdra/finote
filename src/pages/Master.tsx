@@ -11,8 +11,10 @@ import {
   type Category,
   type TxType,
 } from '../db'
-import { CategoryTile, Segmented } from '../components/ui'
+import { CategoryTile, Segmented } from '../components/common'
 import { ask } from '../components/ConfirmDialog'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
 
 type Kind = TxType | 'asset'
 
@@ -64,11 +66,11 @@ export function Master({ categories, assets }: { categories: Category[]; assets:
         ]}
       />
 
-      <ul className="divide-y divide-line rounded-2xl bg-card shadow-card">
+      <ul className="divide-y divide-border rounded-2xl bg-card shadow-card">
         {items.map((c) => (
           <li key={c.id} className="flex items-center gap-3 py-2 pr-2 pl-4">
             <CategoryTile id={c.id} name={c.name} size="sm" />
-            <input
+            <Input
               defaultValue={c.name}
               aria-label={`Nama ${LABEL[kind]} ${c.name}`}
               onBlur={(e) => {
@@ -76,36 +78,38 @@ export function Master({ categories, assets }: { categories: Category[]; assets:
                 if (!v) e.target.value = c.name
                 else if (v !== c.name) rename(c.id, v)
               }}
-              className="min-w-0 flex-1 bg-transparent py-2 font-medium outline-none"
+              className="h-10 min-w-0 flex-1 border-0 bg-transparent px-0 shadow-none focus-visible:ring-0 dark:bg-transparent font-medium"
             />
-            <button
+            <Button
+              variant="ghost"
+              size="icon-lg"
               onClick={() => remove(c)}
               aria-label={`Hapus ${LABEL[kind]} ${c.name}`}
-              className="grid size-10 place-items-center rounded-full text-muted hover:bg-line hover:text-expense"
+              className="text-muted-foreground hover:text-expense"
             >
               <Trash2 className="size-[18px]" />
-            </button>
+            </Button>
           </li>
         ))}
         <li>
           <form onSubmit={add} className="flex items-center gap-3 py-2 pr-2 pl-4">
-            <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-brand-soft text-brand" aria-hidden>
+            <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-accent text-primary" aria-hidden>
               <Plus className="size-4" />
             </span>
-            <input
+            <Input
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder={isAsset ? 'Aset baru' : 'Kategori baru'}
               aria-label={`Tambah ${LABEL[kind]}`}
-              className="min-w-0 flex-1 bg-transparent py-2 outline-none placeholder:text-muted"
+              className="h-10 min-w-0 flex-1 border-0 bg-transparent px-0 shadow-none focus-visible:ring-0 dark:bg-transparent"
             />
-            <button type="submit" disabled={!name.trim()} className="rounded-full px-4 py-2 text-sm font-medium text-brand disabled:text-muted">
+            <Button type="submit" variant="ghost" disabled={!name.trim()} className="text-primary hover:text-primary">
               Tambah
-            </button>
+            </Button>
           </form>
         </li>
       </ul>
-      <p className="px-1 text-xs text-muted">Ketuk nama untuk mengubahnya. Data yang dihapus tetap tampil di transaksi lama.</p>
+      <p className="px-1 text-xs text-muted-foreground">Ketuk nama untuk mengubahnya. Data yang dihapus tetap tampil di transaksi lama.</p>
     </div>
   )
 }

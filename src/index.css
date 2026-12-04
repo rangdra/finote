@@ -1,16 +1,30 @@
 @import 'tailwindcss';
+@import 'tw-animate-css';
 
 @custom-variant dark (&:where(.dark, .dark *));
 
+/* Token shadcn/ui dipetakan ke palet My Finote (indigo, latar abu-lavender). */
 :root {
-  --surface: #f4f4f9;
+  --radius: 0.625rem;
+  --background: #f4f4f9;
+  --foreground: #15151f;
   --card: #ffffff;
-  --ink: #15151f;
-  --muted: #676779;
-  --line: #ececf3;
-  --brand: #4f46e5;
-  --brand-ink: #ffffff;
-  --brand-soft: #eceafe;
+  --card-foreground: #15151f;
+  --popover: #ffffff;
+  --popover-foreground: #15151f;
+  --primary: #4f46e5;
+  --primary-foreground: #ffffff;
+  --secondary: #ececf3;
+  --secondary-foreground: #15151f;
+  --muted: #ececf3;
+  --muted-foreground: #676779;
+  --accent: #eceafe;
+  --accent-foreground: #4f46e5;
+  --destructive: #e11d48;
+  --border: #ececf3;
+  --input: #e2e2ec;
+  --ring: #4f46e5;
+
   --income: #047857;
   --expense: #e11d48;
   --pending: #b45309;
@@ -19,14 +33,25 @@
 }
 
 .dark {
-  --surface: #0c0c12;
+  --background: #0c0c12;
+  --foreground: #f2f2f7;
   --card: #17171f;
-  --ink: #f2f2f7;
-  --muted: #9d9db0;
-  --line: #262631;
-  --brand: #6a61fb;
-  --brand-ink: #ffffff;
-  --brand-soft: #24224a;
+  --card-foreground: #f2f2f7;
+  --popover: #1d1d27;
+  --popover-foreground: #f2f2f7;
+  --primary: #6a61fb;
+  --primary-foreground: #ffffff;
+  --secondary: #262631;
+  --secondary-foreground: #f2f2f7;
+  --muted: #262631;
+  --muted-foreground: #9d9db0;
+  --accent: #24224a;
+  --accent-foreground: #b4afff;
+  --destructive: #e11d48;
+  --border: #262631;
+  --input: #2e2e3a;
+  --ring: #6a61fb;
+
   --income: #34d399;
   --expense: #fb7185;
   --pending: #fbbf24;
@@ -37,14 +62,28 @@
 
 @theme inline {
   --font-sans: 'Poppins', ui-sans-serif, system-ui, sans-serif;
-  --color-surface: var(--surface);
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
   --color-card: var(--card);
-  --color-ink: var(--ink);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
   --color-muted: var(--muted);
-  --color-line: var(--line);
-  --color-brand: var(--brand);
-  --color-brand-ink: var(--brand-ink);
-  --color-brand-soft: var(--brand-soft);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
   --color-income: var(--income);
   --color-expense: var(--expense);
   --color-pending: var(--pending);
@@ -53,6 +92,10 @@
 }
 
 @layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+
   html {
     background: var(--outer);
     -webkit-tap-highlight-color: transparent;
@@ -60,16 +103,16 @@
   }
 
   body {
-    caret-color: var(--brand);
+    caret-color: var(--primary);
   }
 
   ::selection {
-    background: var(--brand-soft);
-    color: var(--ink);
+    background: var(--accent);
+    color: var(--foreground);
   }
 
   :focus-visible {
-    outline: 2px solid var(--brand);
+    outline: 2px solid var(--ring);
     outline-offset: 2px;
   }
 

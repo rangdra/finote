@@ -3,9 +3,10 @@ import { useState } from 'react'
 import { activeTransactionCount, clearAllTransactions } from '../db'
 import { usePendingCount, type ThemeMode } from '../hooks'
 import { logout, sync, useSyncState } from '../sync'
-import { SectionTitle, Segmented } from '../components/ui'
+import { SectionTitle, Segmented } from '../components/common'
 import { ImportCard } from '../components/ImportCard'
 import { ask } from '../components/ConfirmDialog'
+import { Button } from '@/components/ui/button'
 
 interface Props {
   theme: ThemeMode
@@ -67,12 +68,12 @@ export function Settings({ theme, setTheme, email }: Props) {
       <section className="flex flex-col gap-3">
         <SectionTitle>Sinkron</SectionTitle>
         <div className="flex items-center gap-3 rounded-2xl bg-card p-4 shadow-card">
-          <span className={`grid size-11 shrink-0 place-items-center rounded-xl ${pending ? 'bg-pending/15 text-pending' : 'bg-brand-soft text-brand'}`} aria-hidden>
+          <span className={`grid size-11 shrink-0 place-items-center rounded-xl ${pending ? 'bg-pending/15 text-pending' : 'bg-accent text-primary'}`} aria-hidden>
             {pending ? <CloudUpload className="size-5" /> : <CloudCheck className="size-5" />}
           </span>
           <div className="min-w-0 flex-1">
             <p className="font-medium">{pending ? `${pending} perubahan belum tersinkron` : 'Semua data tersinkron'}</p>
-            <p className="text-sm text-muted">
+            <p className="text-sm text-muted-foreground">
               Terakhir: {lastSync ? new Date(lastSync).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' }) : 'belum pernah'}
             </p>
             {error && (
@@ -81,14 +82,9 @@ export function Settings({ theme, setTheme, email }: Props) {
               </p>
             )}
           </div>
-          <button
-            onClick={() => sync()}
-            disabled={syncing}
-            aria-label="Sinkron sekarang"
-            className="grid size-10 shrink-0 place-items-center rounded-full text-brand hover:bg-brand-soft disabled:text-muted"
-          >
+          <Button variant="ghost" size="icon-lg" onClick={() => sync()} disabled={syncing} aria-label="Sinkron sekarang" className="text-primary">
             <RefreshCw className={`size-5 ${syncing ? 'animate-spin' : ''}`} />
-          </button>
+          </Button>
         </div>
       </section>
 
@@ -96,12 +92,12 @@ export function Settings({ theme, setTheme, email }: Props) {
         <SectionTitle>Data</SectionTitle>
         <ImportCard />
         <div className="rounded-2xl bg-card shadow-card">
-          <button onClick={onClearAll} className="flex w-full items-center gap-2 px-4 py-3.5 text-sm font-medium text-expense">
-            <Trash2 className="size-[18px]" />
+          <Button onClick={onClearAll} variant="ghost" className="h-12 w-full justify-start rounded-2xl px-4 text-expense hover:bg-transparent hover:text-expense [&_svg]:size-[18px]">
+            <Trash2 />
             Hapus semua transaksi
-          </button>
+          </Button>
           {cleared && (
-            <p role="status" className="border-t border-line px-4 py-3 text-sm text-muted">
+            <p role="status" className="border-t border-border px-4 py-3 text-sm text-muted-foreground">
               {cleared}
             </p>
           )}
@@ -110,12 +106,12 @@ export function Settings({ theme, setTheme, email }: Props) {
 
       <section className="flex flex-col gap-3">
         <SectionTitle>Akun</SectionTitle>
-        <div className="divide-y divide-line rounded-2xl bg-card shadow-card">
+        <div className="divide-y divide-border rounded-2xl bg-card shadow-card">
           <p className="truncate px-4 py-3.5 text-sm">{email}</p>
-          <button onClick={onLogout} className="flex w-full items-center gap-2 px-4 py-3.5 text-sm font-medium text-expense">
-            <LogOut className="size-[18px]" />
+          <Button onClick={onLogout} variant="ghost" className="h-12 w-full justify-start rounded-2xl px-4 text-expense hover:bg-transparent hover:text-expense [&_svg]:size-[18px]">
+            <LogOut />
             Logout
-          </button>
+          </Button>
         </div>
       </section>
     </div>

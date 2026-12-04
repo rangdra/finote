@@ -2,6 +2,8 @@ import type { CSSProperties, ReactNode } from 'react'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { categoryColor, initials } from '../lib/categoryStyle'
 import { monthLabel, shiftMonth } from '../lib/date'
+import { Button } from '@/components/ui/button'
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 
 /** Kotak inisial kategori dengan warna turunan id. */
 export function CategoryTile({ id, name, size = 'md' }: { id: string; name: string; size?: 'sm' | 'md' }) {
@@ -21,12 +23,13 @@ export function CategoryTile({ id, name, size = 'md' }: { id: string; name: stri
 export function SectionTitle({ children, action }: { children: ReactNode; action?: ReactNode }) {
   return (
     <div className="flex items-baseline justify-between px-1">
-      <h2 className="text-xs font-semibold uppercase tracking-[0.08em] text-muted">{children}</h2>
+      <h2 className="text-xs font-semibold uppercase tracking-[0.08em] text-muted-foreground">{children}</h2>
       {action}
     </div>
   )
 }
 
+/** Pilihan tunggal berbentuk pil (shadcn ToggleGroup). Tidak bisa dikosongkan. */
 export function Segmented<T extends string>({
   value,
   options,
@@ -39,38 +42,38 @@ export function Segmented<T extends string>({
   label: string
 }) {
   return (
-    <div role="group" aria-label={label} className="flex gap-1 rounded-full bg-card p-1 shadow-card">
+    <ToggleGroup
+      type="single"
+      spacing={1}
+      value={value}
+      onValueChange={(v) => v && onChange(v as T)} // Radix mengirim '' saat item aktif diklik lagi
+      aria-label={label}
+      className="w-full rounded-full bg-card p-1 shadow-card"
+    >
       {options.map(([v, text]) => (
-        <button
+        <ToggleGroupItem
           key={v}
-          type="button"
-          aria-pressed={value === v}
-          onClick={() => onChange(v)}
-          className={`flex-1 rounded-full py-2.5 text-sm font-medium transition-colors ${
-            value === v ? 'bg-brand text-brand-ink' : 'text-muted hover:text-ink'
-          }`}
+          value={v}
+          className="h-10 flex-1 shrink rounded-full text-muted-foreground hover:bg-transparent hover:text-foreground data-[state=on]:bg-primary data-[state=on]:text-primary-foreground"
         >
           {text}
-        </button>
+        </ToggleGroupItem>
       ))}
-    </div>
+    </ToggleGroup>
   )
 }
 
 export function MonthNav({ month, onChange, tone = 'default' }: { month: string; onChange: (m: string) => void; tone?: 'default' | 'onBrand' }) {
-  const btn =
-    tone === 'onBrand'
-      ? 'size-9 grid place-items-center rounded-full text-white/85 hover:bg-white/15'
-      : 'size-9 grid place-items-center rounded-full text-muted hover:bg-line hover:text-ink'
+  const btn = tone === 'onBrand' ? 'text-white/85 hover:bg-white/15 hover:text-white' : 'text-muted-foreground'
   return (
     <div className="flex items-center gap-1">
-      <button className={btn} onClick={() => onChange(shiftMonth(month, -1))} aria-label="Bulan sebelumnya">
+      <Button variant="ghost" size="icon" className={btn} onClick={() => onChange(shiftMonth(month, -1))} aria-label="Bulan sebelumnya">
         <ChevronLeft className="size-5" />
-      </button>
+      </Button>
       <span className="min-w-32 text-center text-sm font-medium">{monthLabel(month)}</span>
-      <button className={btn} onClick={() => onChange(shiftMonth(month, 1))} aria-label="Bulan berikutnya">
+      <Button variant="ghost" size="icon" className={btn} onClick={() => onChange(shiftMonth(month, 1))} aria-label="Bulan berikutnya">
         <ChevronRight className="size-5" />
-      </button>
+      </Button>
     </div>
   )
 }

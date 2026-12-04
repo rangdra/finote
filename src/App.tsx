@@ -10,6 +10,7 @@ import { Settings } from './pages/Settings'
 import { Login } from './pages/Login'
 import { TransactionSheet } from './components/TransactionSheet'
 import { ConfirmHost } from './components/ConfirmDialog'
+import { Button } from '@/components/ui/button'
 
 type Tab = 'home' | 'reports' | 'master' | 'settings'
 
@@ -31,7 +32,7 @@ export default function App() {
   const assets = useAssets()
   const session = useSession()
 
-  const shell = 'mx-auto min-h-dvh max-w-[480px] bg-surface pt-[env(safe-area-inset-top)] text-ink'
+  const shell = 'mx-auto min-h-dvh max-w-[480px] bg-background pt-[env(safe-area-inset-top)] text-foreground'
   if (session === undefined) return <div className={shell} />
   if (!session)
     return (
@@ -46,7 +47,7 @@ export default function App() {
       onClick={() => setTab(id)}
       aria-current={tab === id ? 'page' : undefined}
       className={`flex flex-1 flex-col items-center justify-center gap-1 text-[11px] font-medium transition-colors ${
-        tab === id ? 'text-brand' : 'text-muted hover:text-ink'
+        tab === id ? 'text-primary' : 'text-muted-foreground hover:text-foreground'
       }`}
     >
       <Icon className="size-[22px]" strokeWidth={tab === id ? 2.4 : 1.8} />
@@ -73,17 +74,17 @@ export default function App() {
         {tab === 'settings' && <Settings theme={theme} setTheme={setTheme} email={session.user.email ?? ''} />}
       </main>
 
-      <nav className="fixed inset-x-0 bottom-0 mx-auto max-w-[480px] rounded-t-3xl bg-card pb-[env(safe-area-inset-bottom)] shadow-[0_-8px_24px_-12px_rgb(21_21_40/0.15)] dark:border-t dark:border-line dark:shadow-none">
+      <nav className="fixed inset-x-0 bottom-0 mx-auto max-w-[480px] rounded-t-3xl bg-card pb-[env(safe-area-inset-bottom)] shadow-[0_-8px_24px_-12px_rgb(21_21_40/0.15)] dark:border-t dark:border-border dark:shadow-none">
         <div className="flex h-[68px] items-stretch px-2">
           {LEFT.map(tabButton)}
           <div className="flex w-20 shrink-0 justify-center">
-            <button
+            <Button
               onClick={() => setEditing(null)}
               aria-label="Tambah transaksi"
-              className="-mt-6 grid size-16 place-items-center rounded-full bg-brand text-brand-ink shadow-fab ring-6 ring-surface transition-transform active:scale-95"
+              className="-mt-6 size-16 shadow-fab ring-6 ring-background active:scale-95 [&_svg:not([class*='size-'])]:size-7"
             >
-              <Plus className="size-7" strokeWidth={2.4} />
-            </button>
+              <Plus strokeWidth={2.4} />
+            </Button>
           </div>
           {RIGHT.map(tabButton)}
         </div>

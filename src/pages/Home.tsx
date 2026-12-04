@@ -3,10 +3,11 @@ import { ArrowDownLeft, ArrowUpRight, ReceiptText } from 'lucide-react'
 import type { Asset, Category, Transaction } from '../db'
 import { useMonthTransactions, usePendingCount } from '../hooks'
 import { useSyncState } from '../sync'
-import { CategoryTile, MonthNav, SectionTitle } from '../components/ui'
+import { CategoryTile, MonthNav, SectionTitle } from '../components/common'
 import { expenseByCategory, summarize } from '../lib/summary'
 import { formatRupiah } from '../lib/money'
 import { dayLabel, timeAgo } from '../lib/date'
+import { Button } from '@/components/ui/button'
 
 interface Props {
   month: string
@@ -43,14 +44,14 @@ export function Home({ month, setMonth, categories, assets, onEdit, onAdd, onSee
       <header className="flex items-center gap-3">
         <img src="/favicon.svg" alt="" className="size-10 rounded-xl" />
         <div>
-          <p className="text-[20px] leading-tight font-bold tracking-tight text-brand">My Finote</p>
-          <p className={`text-[11px] font-medium uppercase tracking-[0.08em] ${pending && !syncing ? 'text-pending' : 'text-muted'}`}>
+          <p className="text-[20px] leading-tight font-bold tracking-tight text-primary">My Finote</p>
+          <p className={`text-[11px] font-medium uppercase tracking-[0.08em] ${pending && !syncing ? 'text-pending' : 'text-muted-foreground'}`}>
             {syncText}
           </p>
         </div>
       </header>
 
-      <section aria-label="Ringkasan bulan" className="rounded-3xl bg-brand p-5 text-white shadow-fab">
+      <section aria-label="Ringkasan bulan" className="rounded-3xl bg-primary p-5 text-white shadow-fab">
         <div className="-mx-2 -mt-1 flex justify-center">
           <MonthNav month={month} onChange={setMonth} tone="onBrand" />
         </div>
@@ -68,9 +69,9 @@ export function Home({ month, setMonth, categories, assets, onEdit, onAdd, onSee
         <section className="flex flex-col gap-3">
           <SectionTitle
             action={
-              <button onClick={onSeeReport} className="text-sm font-medium text-brand">
+              <Button variant="link" onClick={onSeeReport} className="h-auto p-0">
                 Lihat laporan
-              </button>
+              </Button>
             }
           >
             Pengeluaran per kategori
@@ -80,7 +81,7 @@ export function Home({ month, setMonth, categories, assets, onEdit, onAdd, onSee
               <li key={c.categoryId} className="flex min-w-40 snap-start items-center gap-3 rounded-2xl bg-card p-3 shadow-card">
                 <CategoryTile id={c.categoryId} name={c.name} />
                 <div className="min-w-0">
-                  <p className="truncate text-sm text-muted">{c.name}</p>
+                  <p className="truncate text-sm text-muted-foreground">{c.name}</p>
                   <p className="text-[15px] font-semibold whitespace-nowrap">{formatRupiah(c.total)}</p>
                 </div>
               </li>
@@ -91,24 +92,24 @@ export function Home({ month, setMonth, categories, assets, onEdit, onAdd, onSee
 
       {txs.length === 0 ? (
         <section className="flex flex-col items-center gap-3 rounded-2xl bg-card px-6 py-10 text-center shadow-card">
-          <span className="grid size-12 place-items-center rounded-2xl bg-brand-soft text-brand">
+          <span className="grid size-12 place-items-center rounded-2xl bg-accent text-primary">
             <ReceiptText className="size-6" />
           </span>
           <div>
             <p className="font-semibold">Belum ada transaksi</p>
-            <p className="mt-1 text-sm text-muted">Catatan bulan ini akan muncul di sini.</p>
+            <p className="mt-1 text-sm text-muted-foreground">Catatan bulan ini akan muncul di sini.</p>
           </div>
-          <button onClick={onAdd} className="mt-1 rounded-full bg-brand px-5 py-2.5 text-sm font-medium text-brand-ink">
+          <Button onClick={onAdd} className="mt-1 h-10 px-5">
             Catat transaksi
-          </button>
+          </Button>
         </section>
       ) : (
         [...byDate].map(([date, items]) => {
           const day = summarize(items).net
           return (
             <section key={date} className="flex flex-col gap-3">
-              <SectionTitle action={<span className="text-sm text-muted">{formatRupiah(day)}</span>}>{dayLabel(date)}</SectionTitle>
-              <ul className="divide-y divide-line rounded-2xl bg-card shadow-card">
+              <SectionTitle action={<span className="text-sm text-muted-foreground">{formatRupiah(day)}</span>}>{dayLabel(date)}</SectionTitle>
+              <ul className="divide-y divide-border rounded-2xl bg-card shadow-card">
                 {items.map((t) => {
                   const cat = categories.get(t.categoryId)
                   return (
@@ -117,7 +118,7 @@ export function Home({ month, setMonth, categories, assets, onEdit, onAdd, onSee
                         <CategoryTile id={t.categoryId} name={cat?.name ?? '?'} />
                         <div className="min-w-0 flex-1">
                           <p className="truncate font-medium">{cat?.name ?? 'Tanpa kategori'}</p>
-                          <p className="truncate text-sm text-muted">
+                          <p className="truncate text-sm text-muted-foreground">
                             {[t.assetId && assets.get(t.assetId)?.name, t.note].filter(Boolean).join(' · ') || (t.type === 'income' ? 'Pemasukan' : 'Pengeluaran')}
                           </p>
                         </div>

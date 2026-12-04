@@ -1,10 +1,15 @@
-import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
+import { useEffect, useState, type CSSProperties, type KeyboardEvent } from 'react'
 import { Delete, Trash2, X } from 'lucide-react'
 import { deleteTransaction, saveTransaction, type Asset, type Category, type Transaction, type TxType } from '../db'
 import { applyKey, type KeypadKey } from '../lib/money'
 import { todayISO } from '../lib/date'
 import { categoryColor } from '../lib/categoryStyle'
-import { Segmented } from './ui'
+import { Segmented } from './common'
+import { Button } from '@/components/ui/button'
+import { Drawer, DrawerClose, DrawerContent, DrawerDescription, DrawerHeader, DrawerTitle } from '@/components/ui/drawer'
+import { Input } from '@/components/ui/input'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { ask } from './ConfirmDialog'
 
 interface Props {
@@ -21,7 +26,6 @@ const KEYS: KeypadKey[] = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '000', '
 const fmt = new Intl.NumberFormat('id-ID')
 
 export function TransactionSheet({ editing, categories, assets, onClose }: Props) {
-  const ref = useRef<HTMLDialogElement>(null)
   const [type, setType] = useState<TxType>('expense')
   const [amount, setAmount] = useState(0)
   const [categoryId, setCategoryId] = useState('')
@@ -30,8 +34,7 @@ export function TransactionSheet({ editing, categories, assets, onClose }: Props
   const [assetId, setAssetId] = useState('')
 
   useEffect(() => {
-    const d = ref.current!
-    if (editing === undefined) return d.close()
+    if (editing === undefined) return
     setType(editing?.type ?? 'expense')
     setAmount(editing?.amount ?? 0)
     setCategoryId(editing?.categoryId ?? '')
@@ -43,10 +46,6 @@ export function TransactionSheet({ editing, categories, assets, onClose }: Props
       const active = assets.filter((a) => !a.archivedAt)
       const last = localStorage.getItem(LAST_ASSET)
       setAssetId(active.find((a) => a.id === last)?.id ?? active[0]?.id ?? '')
-    }
-    if (!d.open) {
-      d.showModal()
-      d.focus() // fokus ke dialog, bukan tombol pertama, agar tidak muncul cincin fokus
     }
   }, [editing]) // eslint-disable-line react-hooks/exhaustive-deps -- reset hanya saat sheet dibuka
 
@@ -86,7 +85,8 @@ export function TransactionSheet({ editing, categories, assets, onClose }: Props
 
   // keyboard fisik (browser desktop): angka, Backspace, Enter
   function onKeyDown(e: KeyboardEvent) {
-    if (e.target instanceof HTMLInputElement || e.target instanceof HTMLSelectElement) return
+    const t = e.target as HTMLElement
+    if (t instanceof HTMLInputElement || t.closest('[role=combobox],[role=listbox]')) return
     if (/^[0-9]$/.test(e.key)) setAmount((a) => applyKey(a, e.key as KeypadKey))
     else if (e.key === 'Backspace') setAmount((a) => applyKey(a, 'back'))
     else if (e.key === 'Enter') save()
@@ -95,139 +95,147 @@ export function TransactionSheet({ editing, categories, assets, onClose }: Props
   }
 
   const typeLabel = type === 'income' ? 'Pemasukan' : 'Pengeluaran'
+  const title = editing ? 'Edit transaksi' : 'Transaksi baru'
 
   return (
-    <dialog
-      ref={ref}
-      tabIndex={-1}
-      onClose={onClose}
-      onKeyDown={onKeyDown}
-      aria-label={editing ? 'Edit transaksi' : 'Tambah transaksi'}
-      className="mx-auto mt-auto mb-0 max-h-[94dvh] w-full max-w-[480px] overflow-y-auto rounded-t-[28px] bg-surface p-0 text-ink outline-none backdrop:bg-black/50 backdrop:backdrop-blur-[2px]"
-    >
-      <div className="flex flex-col gap-4 px-5 pt-2 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
-        <div className="mx-auto h-1 w-10 rounded-full bg-line" aria-hidden />
-
-        <div className="flex items-center justify-between">
-          <button type="button" onClick={onClose} aria-label="Tutup" className="grid size-10 place-items-center rounded-full text-muted hover:bg-line">
-            <X className="size-5" />
-          </button>
-          <h2 className="font-semibold">{editing ? 'Edit transaksi' : 'Transaksi baru'}</h2>
+    <Drawer open={editing !== undefined} onOpenChange={(open) => !open && onClose()}>
+      <DrawerContent
+        onKeyDown={onKeyDown}
+        // fokus ke panel, bukan tombol pertama, agar tidak muncul cincin fokus saat dibuka
+        onOpenAutoFocus={(e) => {
+          e.preventDefault()
+          ;(e.currentTarget as HTMLElement).focus()
+        }}
+        className="mx-auto max-w-[480px] border-0 outline-none data-[vaul-drawer-direction=bottom]:max-h-[94dvh] data-[vaul-drawer-direction=bottom]:rounded-t-[28px] data-[vaul-drawer-direction=bottom]:border-t-0"
+      >
+        <DrawerHeader className="flex-row items-center justify-between px-5 pt-3 pb-0">
+          <DrawerClose asChild>
+            <Button variant="ghost" size="icon-lg" aria-label="Tutup" className="text-muted-foreground">
+              <X className="size-5" />
+            </Button>
+          </DrawerClose>
+          <DrawerTitle>{title}</DrawerTitle>
           {editing ? (
-            <button type="button" onClick={remove} aria-label="Hapus transaksi" className="grid size-10 place-items-center rounded-full text-expense hover:bg-line">
+            <Button variant="ghost" size="icon-lg" onClick={remove} aria-label="Hapus transaksi" className="text-expense hover:text-expense">
               <Trash2 className="size-5" />
-            </button>
+            </Button>
           ) : (
             <span className="size-10" />
           )}
-        </div>
+        </DrawerHeader>
+        <DrawerDescription className="sr-only">Isi nominal, kategori, aset, tanggal, dan catatan.</DrawerDescription>
 
-        <Segmented
-          label="Jenis"
-          value={type}
-          onChange={changeType}
-          options={[
-            ['expense', 'Pengeluaran'],
-            ['income', 'Pemasukan'],
-          ]}
-        />
+        <div className="flex flex-col gap-4 overflow-y-auto px-5 pt-4 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
+          <Segmented
+            label="Jenis"
+            value={type}
+            onChange={changeType}
+            options={[
+              ['expense', 'Pengeluaran'],
+              ['income', 'Pemasukan'],
+            ]}
+          />
 
-        <div className="py-1 text-center" aria-live="polite">
-          <p className="flex items-baseline justify-center gap-1.5">
-            <span className="text-xl font-medium text-muted">Rp</span>
-            <span className={`text-[44px] leading-none font-semibold tracking-tight break-all ${amount ? '' : 'text-muted'}`}>{fmt.format(amount)}</span>
-          </p>
-          <p className="mt-2 text-[11px] font-medium uppercase tracking-[0.08em] text-muted">
-            {typeLabel}
-            {selected ? ` · ${selected.name}` : ''}
-          </p>
-        </div>
+          <div className="py-1 text-center" aria-live="polite">
+            <p className="flex items-baseline justify-center gap-1.5">
+              <span className="text-xl font-medium text-muted-foreground">Rp</span>
+              <span className={`text-[44px] leading-none font-semibold tracking-tight break-all ${amount ? '' : 'text-muted-foreground'}`}>{fmt.format(amount)}</span>
+            </p>
+            <p className="mt-2 text-[11px] font-medium uppercase tracking-[0.08em] text-muted-foreground">
+              {typeLabel}
+              {selected ? ` · ${selected.name}` : ''}
+            </p>
+          </div>
 
-        <fieldset className="min-w-0">
-          <legend className="sr-only">Kategori</legend>
           {options.length === 0 ? (
-            <p className="text-center text-sm text-muted">Belum ada kategori {typeLabel.toLowerCase()}. Tambahkan di tab Kategori.</p>
+            <p className="text-center text-sm text-muted-foreground">Belum ada kategori {typeLabel.toLowerCase()}. Tambahkan di tab Master.</p>
           ) : (
-            <div className="no-scrollbar -mx-5 flex gap-2 overflow-x-auto px-5 py-1">
-              {options.map((c) => {
-                const on = c.id === categoryId
-                return (
-                  <button
-                    key={c.id}
-                    type="button"
-                    aria-pressed={on}
-                    onClick={() => setCategoryId(c.id)}
-                    className={`flex shrink-0 items-center gap-2 rounded-full py-2 pr-4 pl-2.5 text-sm font-medium transition-colors ${
-                      on ? 'bg-brand text-brand-ink' : 'bg-card text-ink shadow-card'
-                    }`}
-                  >
-                    <span className="size-2.5 rounded-full" style={{ background: on ? 'currentColor' : categoryColor(c.id) }} aria-hidden />
-                    {c.name}
-                  </button>
-                )
-              })}
-            </div>
-          )}
-        </fieldset>
-
-        <div className="divide-y divide-line rounded-2xl bg-card shadow-card">
-          <label className="flex items-center justify-between gap-4 px-4 py-3">
-            <span className="text-sm font-medium">Aset</span>
-            <select
-              value={assetId}
-              onChange={(e) => setAssetId(e.target.value)}
-              className={`min-w-0 cursor-pointer bg-transparent text-right text-sm outline-none ${assetId ? '' : 'text-muted'}`}
+            <ToggleGroup
+              type="single"
+              spacing={2}
+              value={categoryId}
+              onValueChange={(v) => v && setCategoryId(v)}
+              aria-label="Kategori"
+              className="no-scrollbar -mx-5 w-auto justify-start overflow-x-auto px-5 py-1"
             >
-              {!assetId && (
-                <option value="" disabled>
-                  {assetOptions.length ? 'Pilih aset' : 'Belum ada aset'}
-                </option>
-              )}
-              {assetOptions.map((a) => (
-                <option key={a.id} value={a.id}>
-                  {a.name}
-                </option>
+              {options.map((c) => (
+                <ToggleGroupItem
+                  key={c.id}
+                  value={c.id}
+                  className="h-9 shrink-0 gap-2 rounded-full bg-card pr-4 pl-2.5 text-foreground shadow-card hover:bg-card hover:text-foreground data-[state=on]:bg-primary data-[state=on]:text-primary-foreground data-[state=on]:shadow-none"
+                >
+                  <span
+                    className="size-2.5 rounded-full bg-(--dot) in-data-[state=on]:bg-current"
+                    style={{ '--dot': categoryColor(c.id) } as CSSProperties}
+                    aria-hidden
+                  />
+                  {c.name}
+                </ToggleGroupItem>
               ))}
-            </select>
-          </label>
-          <label className="flex items-center justify-between gap-4 px-4 py-3">
-            <span className="text-sm font-medium">Tanggal</span>
-            <input type="date" required value={date} onChange={(e) => setDate(e.target.value)} className="bg-transparent text-right text-sm text-muted outline-none" />
-          </label>
-          <label className="flex items-center justify-between gap-4 px-4 py-3">
-            <span className="text-sm font-medium">Catatan</span>
-            <input
-              value={note}
-              onChange={(e) => setNote(e.target.value)}
-              placeholder="Tambah catatan"
-              className="min-w-0 flex-1 bg-transparent text-right text-sm outline-none placeholder:text-muted"
-            />
-          </label>
-        </div>
+            </ToggleGroup>
+          )}
 
-        <div className="grid grid-cols-3 gap-2" role="group" aria-label="Keypad nominal">
-          {KEYS.map((k) => (
-            <button
-              key={k}
-              type="button"
-              onClick={() => setAmount((a) => applyKey(a, k))}
-              aria-label={k === 'back' ? 'Hapus digit' : k}
-              className="grid h-13 place-items-center rounded-2xl bg-card text-xl font-medium shadow-card transition-transform active:scale-95 active:bg-line"
-            >
-              {k === 'back' ? <Delete className="size-6" /> : k}
-            </button>
-          ))}
-        </div>
+          <div className="divide-y divide-border rounded-2xl bg-card shadow-card">
+            <div className="flex items-center justify-between gap-4 px-4 py-2">
+              <span id="asset-label" className="text-sm font-medium">
+                Aset
+              </span>
+              <Select value={assetId || undefined} onValueChange={setAssetId}>
+                <SelectTrigger
+                  aria-labelledby="asset-label"
+                  className="h-9 min-w-0 justify-end gap-1.5 border-0 bg-transparent px-2 shadow-none dark:bg-transparent dark:hover:bg-transparent"
+                >
+                  <SelectValue placeholder={assetOptions.length ? 'Pilih aset' : 'Belum ada aset'} />
+                </SelectTrigger>
+                <SelectContent position="popper" align="end" className="rounded-xl">
+                  {assetOptions.map((a) => (
+                    <SelectItem key={a.id} value={a.id} className="rounded-lg py-2">
+                      {a.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <label className="flex items-center justify-between gap-4 px-4 py-3">
+              <span className="text-sm font-medium">Tanggal</span>
+              <input type="date" required value={date} onChange={(e) => setDate(e.target.value)} className="bg-transparent text-right text-sm text-muted-foreground outline-none" />
+            </label>
+            <label className="flex items-center justify-between gap-4 px-4 py-2">
+              <span className="text-sm font-medium">Catatan</span>
+              <Input
+                value={note}
+                onChange={(e) => setNote(e.target.value)}
+                placeholder="Tambah catatan"
+                className="h-9 min-w-0 flex-1 border-0 bg-transparent px-0 text-right shadow-none focus-visible:ring-0 dark:bg-transparent"
+              />
+            </label>
+          </div>
 
-        <button
-          type="button"
-          onClick={save}
-          disabled={!canSave}
-          className="h-14 rounded-full bg-brand font-semibold text-brand-ink transition-opacity disabled:bg-card disabled:text-muted disabled:shadow-card"
-        >
-          {amount <= 0 ? 'Masukkan nominal' : !categoryId ? 'Pilih kategori' : !assetOk ? 'Pilih aset' : 'Simpan'}
-        </button>
-      </div>
-    </dialog>
+          <div className="grid grid-cols-3 gap-2" role="group" aria-label="Keypad nominal">
+            {KEYS.map((k) => (
+              <Button
+                key={k}
+                type="button"
+                variant="ghost"
+                onClick={() => setAmount((a) => applyKey(a, k))}
+                aria-label={k === 'back' ? 'Hapus digit' : k}
+                className="h-13 rounded-2xl bg-card text-xl font-medium shadow-card hover:bg-card active:scale-95 active:bg-muted"
+              >
+                {k === 'back' ? <Delete className="size-6" /> : k}
+              </Button>
+            ))}
+          </div>
+
+          <Button
+            size="xl"
+            onClick={save}
+            disabled={!canSave}
+            className="disabled:bg-card disabled:text-muted-foreground disabled:opacity-100 disabled:shadow-card"
+          >
+            {amount <= 0 ? 'Masukkan nominal' : !categoryId ? 'Pilih kategori' : !assetOk ? 'Pilih aset' : 'Simpan'}
+          </Button>
+        </div>
+      </DrawerContent>
+    </Drawer>
   )
 }
