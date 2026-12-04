@@ -119,7 +119,7 @@ export function TransactionSheet({ editing, categories, onClose }: Props) {
           </p>
         </div>
 
-        <fieldset>
+        <fieldset className="min-w-0">
           <legend className="sr-only">Kategori</legend>
           {options.length === 0 ? (
             <p className="text-center text-sm text-muted">Belum ada kategori {typeLabel.toLowerCase()}. Tambahkan di tab Kategori.</p>
