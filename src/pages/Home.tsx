@@ -39,11 +39,14 @@ export function Home({ month, setMonth, categories, onEdit, onAdd, onSeeReport }
 
   return (
     <div className="flex flex-col gap-6 px-5 pt-4 pb-6">
-      <header>
-        <p className="text-[22px] font-bold tracking-tight text-brand">My Finote</p>
-        <p className={`text-[11px] font-medium uppercase tracking-[0.08em] ${pending && !syncing ? 'text-pending' : 'text-muted'}`}>
-          {syncText}
-        </p>
+      <header className="flex items-center gap-3">
+        <img src="/favicon.svg" alt="" className="size-10 rounded-xl" />
+        <div>
+          <p className="text-[20px] leading-tight font-bold tracking-tight text-brand">My Finote</p>
+          <p className={`text-[11px] font-medium uppercase tracking-[0.08em] ${pending && !syncing ? 'text-pending' : 'text-muted'}`}>
+            {syncText}
+          </p>
+        </div>
       </header>
 
       <section aria-label="Ringkasan bulan" className="rounded-3xl bg-brand p-5 text-white shadow-fab">

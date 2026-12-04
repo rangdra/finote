@@ -21,7 +21,7 @@ export function Login() {
 
   return (
     <form onSubmit={submit} className="flex min-h-[85dvh] flex-col justify-center gap-5 px-6">
-      <img src="/pwa-192x192.png" alt="" className="size-16 rounded-2xl" />
+      <img src="/favicon.svg" alt="" className="size-16 rounded-2xl" />
       <div>
         <h1 className="text-[26px] font-bold tracking-tight">My Finote</h1>
         <p className="mt-1 text-muted">Masuk untuk menyinkronkan catatanmu.</p>
