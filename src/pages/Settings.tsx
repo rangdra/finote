@@ -5,6 +5,7 @@ import { usePendingCount } from '../hooks'
 import { logout, sync, useSyncState } from '../sync'
 import { SectionTitle } from '../components/common'
 import { ImportCard } from '../components/ImportCard'
+import { InstallCard } from '../components/InstallCard'
 import { ask } from '../components/ConfirmDialog'
 import { Button } from '@/components/ui/button'
 
@@ -48,6 +49,8 @@ export function Settings({ email }: Props) {
   return (
     <div className="flex flex-col gap-6 px-5 pt-4 pb-6">
       <h1 className="text-[22px] font-bold tracking-tight">Pengaturan</h1>
+
+      <InstallCard />
 
       <section className="flex flex-col gap-3">
         <SectionTitle>Sinkron</SectionTitle>
