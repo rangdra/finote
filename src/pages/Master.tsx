@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import { Plus, Trash2 } from 'lucide-react'
+import { ChevronDown, ChevronUp, Plus, Trash2 } from 'lucide-react'
 import {
   addAsset,
   addCategory,
@@ -7,6 +7,7 @@ import {
   archiveCategory,
   renameAsset,
   renameCategory,
+  reorderCategories,
   type Asset,
   type Category,
   type TxType,
@@ -48,6 +49,13 @@ export function Master({ categories, assets }: { categories: Category[]; assets:
     if (ok) archive(item.id)
   }
 
+  // urutan ini yang dipakai chip kategori di form transaksi
+  function move(i: number, dir: -1 | 1) {
+    const ids = items.map((x) => x.id)
+    ;[ids[i], ids[i + dir]] = [ids[i + dir], ids[i]]
+    reorderCategories(ids)
+  }
+
   return (
     <div className="flex flex-col gap-6 px-5 pt-4 pb-6">
       <h1 className="text-[22px] font-bold tracking-tight">Master</h1>
@@ -67,7 +75,7 @@ export function Master({ categories, assets }: { categories: Category[]; assets:
       />
 
       <ul className="divide-y divide-border rounded-2xl bg-card shadow-card">
-        {items.map((c) => (
+        {items.map((c, i) => (
           <li key={c.id} className="flex items-center gap-3 py-2 pr-2 pl-4">
             <CategoryTile id={c.id} name={c.name} size="sm" />
             <Input
@@ -80,6 +88,23 @@ export function Master({ categories, assets }: { categories: Category[]; assets:
               }}
               className="h-10 min-w-0 flex-1 border-0 bg-transparent px-0 shadow-none focus-visible:ring-0 dark:bg-transparent font-medium"
             />
+            {!isAsset && (
+              <div className="flex shrink-0">
+                <Button variant="ghost" size="icon" onClick={() => move(i, -1)} disabled={i === 0} aria-label={`Naikkan ${c.name}`} className="text-muted-foreground">
+                  <ChevronUp className="size-[18px]" />
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  onClick={() => move(i, 1)}
+                  disabled={i === items.length - 1}
+                  aria-label={`Turunkan ${c.name}`}
+                  className="text-muted-foreground"
+                >
+                  <ChevronDown className="size-[18px]" />
+                </Button>
+              </div>
+            )}
             <Button
               variant="ghost"
               size="icon-lg"
@@ -109,7 +134,7 @@ export function Master({ categories, assets }: { categories: Category[]; assets:
           </form>
         </li>
       </ul>
-      <p className="px-1 text-xs text-muted-foreground">Ketuk nama untuk mengubahnya. Data yang dihapus tetap tampil di transaksi lama.</p>
+      <p className="px-1 text-xs text-muted-foreground">Ketuk nama untuk mengubahnya{isAsset ? '' : ', panah untuk mengatur urutan di form transaksi'}. Data yang dihapus tetap tampil di transaksi lama.</p>
     </div>
   )
 }

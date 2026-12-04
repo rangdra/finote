@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import type { Session } from '@supabase/supabase-js'
-import { db, type Asset, type Category } from './db'
+import { byCategoryOrder, db, type Asset, type Category } from './db'
 import { pendingCount, supabase } from './sync'
 
 export function useMonthTransactions(month: string) {
@@ -20,7 +20,7 @@ export function useMonthTransactions(month: string) {
 
 /** Semua kategori termasuk yang diarsipkan (transaksi lama tetap butuh namanya). */
 export function useCategories() {
-  const list = useLiveQuery(() => db.categories.toCollection().sortBy('createdAt')) ?? []
+  const list = useLiveQuery(async () => (await db.categories.toArray()).sort(byCategoryOrder)) ?? []
   return { list, byId: new Map<string, Category>(list.map((c) => [c.id, c])) }
 }
 

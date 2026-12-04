@@ -6,8 +6,7 @@ import { Button } from '@/components/ui/button'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 
 /** Kotak inisial kategori dengan warna turunan id. */
-export function CategoryTile({ id, name, size = 'md' }: { id: string; name: string; size?: 'sm' | 'md' }) {
-  const color = categoryColor(id)
+export function CategoryTile({ id, name, size = 'md', color = categoryColor(id) }: { id: string; name: string; size?: 'sm' | 'md'; color?: string }) {
   const box = size === 'sm' ? 'size-8 rounded-lg text-[11px]' : 'size-11 rounded-xl text-[13px]'
   return (
     <span

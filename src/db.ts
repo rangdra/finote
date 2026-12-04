@@ -7,6 +7,8 @@ export interface Category {
   id: string
   name: string
   type: TxType
+  /** urutan tampil dalam satu jenis; kosong = di akhir, urut createdAt */
+  sortOrder?: number | null
   archivedAt: string | null
   createdAt: string
   updatedAt: string
@@ -138,6 +140,20 @@ export function addCategory(name: string, type: TxType) {
 export const renameCategory = (id: string, name: string) => db.categories.update(id, { name, ...touched() })
 
 export const archiveCategory = (id: string) => db.categories.update(id, { archivedAt: now(), ...touched() })
+
+/** Urutan tampil kategori: sortOrder dulu, sisanya (kategori baru/import) di akhir menurut createdAt. */
+export const byCategoryOrder = (a: Category, b: Category) =>
+  (a.sortOrder ?? Infinity) - (b.sortOrder ?? Infinity) || a.createdAt.localeCompare(b.createdAt)
+
+/** Simpan urutan baru (ids sesuai urutan tampil); hanya yang berubah ditandai belum tersinkron. */
+export function reorderCategories(ids: string[]) {
+  return db.transaction('rw', db.categories, async () => {
+    for (const [i, id] of ids.entries()) {
+      const c = await db.categories.get(id)
+      if (c && c.sortOrder !== i) await db.categories.update(id, { sortOrder: i, ...touched() })
+    }
+  })
+}
 
 export function addAsset(name: string) {
   const ts = now()

@@ -153,7 +153,8 @@ export function TransactionSheet({ editing, categories, assets, onClose }: Props
   const title = editing ? 'Edit transaksi' : 'Transaksi baru'
 
   return (
-    <Drawer open={editing !== undefined} onOpenChange={(open) => !open && onClose()}>
+    // repositionInputs off: penyesuaian tinggi vaul saat keyboard iOS muncul memotong isi sheet; biarkan Safari yang menggeser
+    <Drawer open={editing !== undefined} onOpenChange={(open) => !open && onClose()} repositionInputs={false}>
       <DrawerContent
         onKeyDown={onKeyDown}
         // fokus ke panel, bukan tombol pertama, agar tidak muncul cincin fokus saat dibuka

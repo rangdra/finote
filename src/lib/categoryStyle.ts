@@ -7,6 +7,9 @@ export function categoryColor(id: string): string {
   return PALETTE[h % PALETTE.length]
 }
 
+/** Warna berdasarkan peringkat, untuk grafik: irisan yang bersebelahan tidak pernah sama (hash id bisa bentrok). */
+export const rankColor = (i: number) => PALETTE[i % PALETTE.length]
+
 /** "Makan" → "MA", "Uang Saku" → "US" */
 export function initials(name: string): string {
   const words = name.trim().split(/\s+/).filter(Boolean)

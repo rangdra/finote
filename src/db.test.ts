@@ -1,7 +1,7 @@
 import 'fake-indexeddb/auto'
 import Dexie from 'dexie'
 import { beforeEach, describe, expect, it } from 'vitest'
-import { activeTransactionCount, addAsset, addCategory, archiveAsset, archiveCategory, clearAllTransactions, db, importTransactions } from './db'
+import { activeTransactionCount, addAsset, addCategory, archiveAsset, archiveCategory, byCategoryOrder, clearAllTransactions, db, importTransactions, reorderCategories } from './db'
 import type { ParsedTx } from './lib/importRows'
 
 const row = (p: Partial<ParsedTx> = {}): ParsedTx => ({ type: 'expense', amount: 5000, categoryName: 'Uang Jajan', assetName: '', date: '2026-12-03', note: 'Jajan', ...p })
@@ -100,5 +100,29 @@ describe('upgrade database v2 → v3', () => {
     await db.open()
     expect((await db.assets.toArray()).map((a) => a.name).sort()).toEqual(['Bank', 'Kartu', 'Tunai'])
     expect(await db.transactions.get('t1')).toMatchObject({ amount: 1, assetId: null, dirty: 0 })
+  })
+})
+
+describe('urutan kategori', () => {
+  it('reorderCategories menyimpan urutan, hanya menandai yang berubah, dan byCategoryOrder mengikutinya', async () => {
+    const a = await addCategory('A', 'expense')
+    const b = await addCategory('B', 'expense')
+    await db.categories.toCollection().modify({ dirty: 0 })
+    await reorderCategories([b, a])
+    const [first, second] = (await db.categories.where('id').anyOf(a, b).toArray()).sort(byCategoryOrder)
+    expect([first.name, second.name]).toEqual(['B', 'A'])
+    expect([first.dirty, second.dirty]).toEqual([1, 1])
+
+    await db.categories.toCollection().modify({ dirty: 0 })
+    await reorderCategories([b, a]) // tidak ada perubahan
+    expect(await db.categories.where('dirty').equals(1).count()).toBe(0)
+  })
+
+  it('kategori tanpa sortOrder tampil setelah yang sudah diurutkan', async () => {
+    const a = await addCategory('A', 'expense')
+    await reorderCategories([a])
+    await addCategory('Baru', 'expense')
+    const names = (await db.categories.filter((c) => c.name === 'A' || c.name === 'Baru').toArray()).sort(byCategoryOrder).map((c) => c.name)
+    expect(names).toEqual(['A', 'Baru'])
   })
 })
