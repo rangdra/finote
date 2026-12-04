@@ -102,6 +102,14 @@ Tab bar bawah: **Beranda**, **Laporan**, **Pengaturan**. Tombol **+** melayang t
 - Login pertama: data lokal dari Fase 1 ikut diunggah.
 - **Logout:** hapus data lokal di perangkat itu; jika ada perubahan belum tersinkron, tampilkan peringatan dulu.
 
+### 4.9 Import Excel
+
+- Pengaturan → Import data → pilih file `.xlsx` (format ekspor dengan kolom `Periode`, `Kategori`, `Catatan`, `IDR`, `Pendapatan/Pengeluaran`).
+- `Pengeluaran` → pengeluaran, `Pendapatan` → pemasukan; jenis lain (mis. transfer), tanggal tidak valid, atau nominal 0 dilewati dan dilaporkan.
+- Kategori dicocokkan per nama tanpa beda huruf besar/spasi; yang belum ada dibuat otomatis. Kolom `Aset` diabaikan (tidak ada fitur dompet).
+- Ringkasan (jumlah, periode, total) dikonfirmasi dulu. Transaksi yang sudah ada (tanggal, jenis, nominal, kategori, catatan sama) tidak diimpor ulang.
+- Hasil import ditandai belum tersinkron dan ikut naik ke cloud.
+
 ## 5. Model Data
 
 Semua id adalah UUID yang dibuat di klien (agar bisa dibuat offline).
@@ -177,4 +185,4 @@ Pemilik membuat project Supabase (panduan + file SQL schema & RLS disediakan), l
 
 ## 9. Di Luar Cakupan v1
 
-Multi-user, dompet/akun & transfer, saldo kumulatif, budget & peringatan, export/import CSV, pencarian/filter, foto struk, tag, metode bayar, multi-currency, periode gajian kustom, lupa password, notifikasi push, layout desktop.
+Multi-user, dompet/akun & transfer, saldo kumulatif, budget & peringatan, export, pencarian/filter, foto struk, tag, metode bayar, multi-currency, periode gajian kustom, lupa password, notifikasi push, layout desktop.

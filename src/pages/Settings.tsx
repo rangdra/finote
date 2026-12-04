@@ -2,6 +2,7 @@ import { CloudCheck, CloudUpload, LogOut, RefreshCw } from 'lucide-react'
 import { usePendingCount, type ThemeMode } from '../hooks'
 import { logout, sync, useSyncState } from '../sync'
 import { SectionTitle, Segmented } from '../components/ui'
+import { ImportCard } from '../components/ImportCard'
 
 interface Props {
   theme: ThemeMode
@@ -64,6 +65,11 @@ export function Settings({ theme, setTheme, email }: Props) {
             <RefreshCw className={`size-5 ${syncing ? 'animate-spin' : ''}`} />
           </button>
         </div>
+      </section>
+
+      <section className="flex flex-col gap-3">
+        <SectionTitle>Import data</SectionTitle>
+        <ImportCard />
       </section>
 
       <section className="flex flex-col gap-3">

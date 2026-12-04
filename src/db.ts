@@ -1,4 +1,5 @@
 import Dexie, { type EntityTable } from 'dexie'
+import { dedupeKey, type ParsedTx } from './lib/importRows'
 
 export type TxType = 'income' | 'expense'
 
@@ -99,3 +100,51 @@ export function addCategory(name: string, type: TxType) {
 export const renameCategory = (id: string, name: string) => db.categories.update(id, { name, ...touched() })
 
 export const archiveCategory = (id: string) => db.categories.update(id, { archivedAt: now(), ...touched() })
+
+/**
+ * Simpan hasil import. Kategori dicocokkan per nama (tanpa beda huruf besar), dibuat jika belum ada.
+ * Duplikat dihitung sebagai multiset: 2 baris identik di file vs 2 yang sudah ada → keduanya dilewati,
+ * tapi 2 jajan identik di hari yang sama tetap masuk saat import pertama.
+ */
+export async function importTransactions(rows: ParsedTx[]) {
+  return db.transaction('rw', db.categories, db.transactions, async () => {
+    const cats = await db.categories.toArray()
+    const catKey = (type: string, name: string) => `${type}|${name.toLowerCase()}`
+    const byKey = new Map<string, Category>()
+    for (const c of [...cats].sort((a, b) => Number(!a.archivedAt) - Number(!b.archivedAt))) byKey.set(catKey(c.type, c.name), c) // aktif menimpa arsip
+    const nameOf = new Map(cats.map((c) => [c.id, c.name]))
+
+    const existing = new Map<string, number>()
+    for (const t of await db.transactions.filter((t) => !t.deletedAt).toArray()) {
+      const k = dedupeKey({ ...t, categoryName: nameOf.get(t.categoryId) ?? '' })
+      existing.set(k, (existing.get(k) ?? 0) + 1)
+    }
+
+    const ts = now()
+    const base = Date.now()
+    const newCats: Category[] = []
+    const txs: Transaction[] = []
+    let duplicates = 0
+    rows.forEach((r, i) => {
+      const k = dedupeKey(r)
+      const left = existing.get(k) ?? 0
+      if (left > 0) {
+        existing.set(k, left - 1)
+        duplicates++
+        return
+      }
+      let cat = byKey.get(catKey(r.type, r.categoryName))
+      if (!cat) {
+        cat = { id: crypto.randomUUID(), name: r.categoryName, type: r.type, archivedAt: null, createdAt: ts, updatedAt: ts, dirty: 1 }
+        byKey.set(catKey(r.type, r.categoryName), cat)
+        newCats.push(cat)
+      }
+      // createdAt menurun mengikuti urutan file (terbaru dulu) agar urutan dalam satu hari terjaga
+      const created = new Date(base - i).toISOString()
+      txs.push({ id: crypto.randomUUID(), type: r.type, amount: r.amount, categoryId: cat.id, date: r.date, note: r.note, createdAt: created, updatedAt: created, deletedAt: null, dirty: 1 })
+    })
+    await db.categories.bulkAdd(newCats)
+    await db.transactions.bulkAdd(txs)
+    return { added: txs.length, duplicates, newCategories: newCats.map((c) => c.name) }
+  })
+}
