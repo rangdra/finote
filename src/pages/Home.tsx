@@ -1,5 +1,5 @@
 import type { Category, Transaction } from '../db'
-import { useMonthTransactions } from '../hooks'
+import { useMonthTransactions, usePendingCount } from '../hooks'
 import { MonthNav } from '../components/MonthNav'
 import { summarize } from '../lib/summary'
 import { formatRupiah } from '../lib/money'
@@ -15,6 +15,7 @@ interface Props {
 export function Home({ month, setMonth, categories, onEdit }: Props) {
   const txs = useMonthTransactions(month)
   const { income, expense, net } = summarize(txs)
+  const pending = usePendingCount()
 
   const byDate = new Map<string, Transaction[]>()
   for (const t of [...txs].sort((a, b) => b.date.localeCompare(a.date) || b.createdAt.localeCompare(a.createdAt))) {
@@ -24,6 +25,7 @@ export function Home({ month, setMonth, categories, onEdit }: Props) {
   return (
     <div className="flex flex-col gap-4 p-4">
       <MonthNav month={month} onChange={setMonth} />
+      {pending > 0 && <p className="-mt-2 text-center text-xs text-amber-600 dark:text-amber-400">{pending} belum tersinkron</p>}
 
       <section className="grid grid-cols-3 gap-2 rounded-2xl bg-zinc-100 p-4 text-center dark:bg-zinc-900">
         <Stat label="Pemasukan" value={income} className="text-emerald-600 dark:text-emerald-400" />

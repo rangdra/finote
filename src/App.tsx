@@ -1,10 +1,11 @@
 import { useState } from 'react'
 import type { Transaction } from './db'
-import { useCategories, useTheme } from './hooks'
+import { useCategories, useSession, useTheme } from './hooks'
 import { monthOf, todayISO } from './lib/date'
 import { Home } from './pages/Home'
 import { Reports } from './pages/Reports'
 import { Settings } from './pages/Settings'
+import { Login } from './pages/Login'
 import { TransactionSheet } from './components/TransactionSheet'
 
 type Tab = 'home' | 'reports' | 'settings'
@@ -21,13 +22,18 @@ export default function App() {
   const [editing, setEditing] = useState<Transaction | null | undefined>(undefined)
   const [theme, setTheme] = useTheme()
   const categories = useCategories()
+  const session = useSession()
+
+  const shell = 'mx-auto min-h-dvh max-w-[480px] bg-white pt-[env(safe-area-inset-top)] text-zinc-900 dark:bg-zinc-950 dark:text-zinc-100'
+  if (session === undefined) return <div className={shell} />
+  if (!session) return <div className={shell}><Login /></div>
 
   return (
-    <div className="mx-auto min-h-dvh max-w-[480px] bg-white pt-[env(safe-area-inset-top)] pb-[calc(4rem+env(safe-area-inset-bottom))] text-zinc-900 dark:bg-zinc-950 dark:text-zinc-100">
+    <div className={`${shell} pb-[calc(4rem+env(safe-area-inset-bottom))]`}>
       <main>
         {tab === 'home' && <Home month={month} setMonth={setMonth} categories={categories.byId} onEdit={setEditing} />}
         {tab === 'reports' && <Reports month={month} setMonth={setMonth} categories={categories.byId} />}
-        {tab === 'settings' && <Settings theme={theme} setTheme={setTheme} categories={categories.list} />}
+        {tab === 'settings' && <Settings theme={theme} setTheme={setTheme} categories={categories.list} email={session.user.email ?? ''} />}
       </main>
 
       {tab === 'home' && (

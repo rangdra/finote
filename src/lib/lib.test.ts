@@ -14,6 +14,7 @@ const tx = (type: Transaction['type'], amount: number, categoryId = 'c1'): Trans
   createdAt: '',
   updatedAt: '',
   deletedAt: null,
+  dirty: 0,
 })
 
 describe('money', () => {

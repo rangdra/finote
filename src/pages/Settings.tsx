@@ -1,11 +1,13 @@
 import { useState, type FormEvent } from 'react'
 import { addCategory, archiveCategory, renameCategory, type Category, type TxType } from '../db'
-import type { ThemeMode } from '../hooks'
+import { usePendingCount, type ThemeMode } from '../hooks'
+import { logout, sync, useSyncState } from '../sync'
 
 interface Props {
   theme: ThemeMode
   setTheme: (m: ThemeMode) => void
   categories: Category[]
+  email: string
 }
 
 const THEMES: [ThemeMode, string][] = [
@@ -14,7 +16,17 @@ const THEMES: [ThemeMode, string][] = [
   ['system', 'Sistem'],
 ]
 
-export function Settings({ theme, setTheme, categories }: Props) {
+export function Settings({ theme, setTheme, categories, email }: Props) {
+  const pending = usePendingCount()
+  const { syncing, lastSync, error } = useSyncState()
+
+  async function onLogout() {
+    const msg = pending
+      ? `Ada ${pending} perubahan belum tersinkron dan akan HILANG jika logout sekarang. Tetap logout?`
+      : 'Logout? Data di perangkat ini akan dihapus (data di cloud tetap aman).'
+    if (confirm(msg)) await logout()
+  }
+
   return (
     <div className="flex flex-col gap-6 p-4">
       <h1 className="text-xl font-semibold">Pengaturan</h1>
@@ -37,6 +49,30 @@ export function Settings({ theme, setTheme, categories }: Props) {
 
       <CategoryGroup title="Kategori pengeluaran" type="expense" categories={categories} />
       <CategoryGroup title="Kategori pemasukan" type="income" categories={categories} />
+
+      <section className="flex flex-col gap-2">
+        <h2 className="text-sm font-medium text-zinc-500">Sinkron</h2>
+        <div className="flex flex-col gap-1 rounded-2xl bg-zinc-50 px-4 py-3 text-sm dark:bg-zinc-900">
+          <div>{pending ? `${pending} perubahan belum tersinkron` : 'Semua data tersinkron'}</div>
+          <div className="text-zinc-500">
+            Terakhir sinkron: {lastSync ? new Date(lastSync).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' }) : 'belum pernah'}
+          </div>
+          {error && <div role="alert" className="text-red-500">Gagal: {error}</div>}
+          <button onClick={() => sync()} disabled={syncing} className="mt-1 self-start font-medium text-emerald-600 disabled:opacity-40">
+            {syncing ? 'Menyinkronkan…' : 'Sinkron sekarang'}
+          </button>
+        </div>
+      </section>
+
+      <section className="flex flex-col gap-2">
+        <h2 className="text-sm font-medium text-zinc-500">Akun</h2>
+        <div className="flex items-center justify-between rounded-2xl bg-zinc-50 px-4 py-3 text-sm dark:bg-zinc-900">
+          <span className="truncate">{email}</span>
+          <button onClick={onLogout} className="font-medium text-red-500">
+            Logout
+          </button>
+        </div>
+      </section>
     </div>
   )
 }

@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
+import type { Session } from '@supabase/supabase-js'
 import { db, type Category } from './db'
+import { pendingCount, supabase } from './sync'
 
 export function useMonthTransactions(month: string) {
   return (
@@ -37,3 +39,16 @@ export function useTheme() {
   }, [mode])
   return [mode, setMode] as const
 }
+
+/** undefined = masih memuat, null = belum login */
+export function useSession() {
+  const [session, setSession] = useState<Session | null | undefined>(undefined)
+  useEffect(() => {
+    supabase.auth.getSession().then(({ data }) => setSession(data.session))
+    const { data } = supabase.auth.onAuthStateChange((_e, s) => setSession(s))
+    return () => data.subscription.unsubscribe()
+  }, [])
+  return session
+}
+
+export const usePendingCount = () => useLiveQuery(pendingCount) ?? 0
