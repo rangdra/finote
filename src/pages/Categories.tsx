@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { Plus, Trash2 } from 'lucide-react'
 import { addCategory, archiveCategory, renameCategory, type Category, type TxType } from '../db'
 import { CategoryTile, Segmented } from '../components/ui'
+import { ask } from '../components/ConfirmDialog'
 
 export function Categories({ categories }: { categories: Category[] }) {
   const [type, setType] = useState<TxType>('expense')
@@ -44,7 +45,16 @@ export function Categories({ categories }: { categories: Category[] }) {
               className="min-w-0 flex-1 bg-transparent py-2 font-medium outline-none"
             />
             <button
-              onClick={() => confirm(`Hapus kategori "${c.name}"? Transaksi lama tetap menyimpan kategorinya.`) && archiveCategory(c.id)}
+              onClick={async () => {
+                const ok = await ask({
+                  title: `Hapus kategori "${c.name}"?`,
+                  message: 'Kategori tidak muncul lagi di pilihan. Transaksi lama tetap menyimpan kategorinya.',
+                  confirmLabel: 'Hapus',
+                  tone: 'danger',
+                  icon: Trash2,
+                })
+                if (ok) archiveCategory(c.id)
+              }}
               aria-label={`Hapus kategori ${c.name}`}
               className="grid size-10 place-items-center rounded-full text-muted hover:bg-line hover:text-expense"
             >

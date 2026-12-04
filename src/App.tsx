@@ -9,6 +9,7 @@ import { Categories } from './pages/Categories'
 import { Settings } from './pages/Settings'
 import { Login } from './pages/Login'
 import { TransactionSheet } from './components/TransactionSheet'
+import { ConfirmHost } from './components/ConfirmDialog'
 
 type Tab = 'home' | 'reports' | 'categories' | 'settings'
 
@@ -87,6 +88,7 @@ export default function App() {
       </nav>
 
       <TransactionSheet editing={editing} categories={categories.list} onClose={() => setEditing(undefined)} />
+      <ConfirmHost />
     </div>
   )
 }

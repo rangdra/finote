@@ -3,6 +3,7 @@ import { FileSpreadsheet, LoaderCircle } from 'lucide-react'
 import { importTransactions } from '../db'
 import { parseRows, type Cell } from '../lib/importRows'
 import { formatRupiah } from '../lib/money'
+import { ask } from './ConfirmDialog'
 
 type Status = { kind: 'idle' } | { kind: 'busy' } | { kind: 'done' | 'error'; text: string }
 
@@ -24,18 +25,19 @@ export function ImportCard() {
 
       const dates = txs.map((t) => t.date).sort()
       const total = (type: string) => txs.filter((t) => t.type === type).reduce((s, t) => s + t.amount, 0)
-      const skippedText = Object.entries(skipped).map(([why, n]) => `${n} (${why})`).join(', ')
-      const ok = confirm(
-        [
-          `Import ${txs.length} transaksi dari "${file.name}"?`,
-          `Periode: ${fmtDate(dates[0])} – ${fmtDate(dates[dates.length - 1])}`,
-          `Pengeluaran: ${formatRupiah(total('expense'))} · Pemasukan: ${formatRupiah(total('income'))}`,
-          skippedText && `Dilewati: ${skippedText}`,
-          'Transaksi yang sudah ada tidak akan dobel.',
-        ]
-          .filter(Boolean)
-          .join('\n'),
-      )
+      const skippedCount = Object.values(skipped).reduce((a, b) => a + b, 0)
+      const ok = await ask({
+        title: `Import ${txs.length} transaksi?`,
+        message: `Dari "${file.name}". Transaksi yang sudah ada tidak akan dobel.`,
+        details: [
+          ['Periode', `${fmtDate(dates[0])} – ${fmtDate(dates[dates.length - 1])}`],
+          ['Pengeluaran', formatRupiah(total('expense'))],
+          ['Pemasukan', formatRupiah(total('income'))],
+          ...(skippedCount ? [['Dilewati', Object.entries(skipped).map(([why, n]) => `${n} ${why}`).join(', ')] as [string, string]] : []),
+        ],
+        confirmLabel: 'Import',
+        icon: FileSpreadsheet,
+      })
       if (!ok) return setStatus({ kind: 'idle' })
 
       const r = await importTransactions(txs)

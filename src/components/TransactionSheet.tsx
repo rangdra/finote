@@ -5,6 +5,7 @@ import { applyKey, type KeypadKey } from '../lib/money'
 import { todayISO } from '../lib/date'
 import { categoryColor } from '../lib/categoryStyle'
 import { Segmented } from './ui'
+import { ask } from './ConfirmDialog'
 
 interface Props {
   /** undefined = tertutup, null = transaksi baru, objek = edit */
@@ -55,7 +56,15 @@ export function TransactionSheet({ editing, categories, onClose }: Props) {
   }
 
   async function remove() {
-    if (!editing || !confirm('Hapus transaksi ini?')) return
+    if (!editing) return
+    const ok = await ask({
+      title: 'Hapus transaksi?',
+      message: `${selected?.name ?? 'Transaksi'} · Rp${fmt.format(editing.amount)} akan dihapus dari semua perangkat.`,
+      confirmLabel: 'Hapus',
+      tone: 'danger',
+      icon: Trash2,
+    })
+    if (!ok) return
     await deleteTransaction(editing.id)
     onClose()
   }

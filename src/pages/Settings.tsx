@@ -3,6 +3,7 @@ import { usePendingCount, type ThemeMode } from '../hooks'
 import { logout, sync, useSyncState } from '../sync'
 import { SectionTitle, Segmented } from '../components/ui'
 import { ImportCard } from '../components/ImportCard'
+import { ask } from '../components/ConfirmDialog'
 
 interface Props {
   theme: ThemeMode
@@ -15,10 +16,16 @@ export function Settings({ theme, setTheme, email }: Props) {
   const { syncing, lastSync, error } = useSyncState()
 
   async function onLogout() {
-    const msg = pending
-      ? `Ada ${pending} perubahan belum tersinkron dan akan HILANG jika logout sekarang. Tetap logout?`
-      : 'Logout? Data di perangkat ini akan dihapus (data di cloud tetap aman).'
-    if (confirm(msg)) await logout()
+    const ok = await ask({
+      title: pending ? 'Ada data belum tersinkron' : 'Logout?',
+      message: pending
+        ? `${pending} perubahan belum naik ke cloud dan akan hilang jika logout sekarang. Sinkronkan dulu jika masih online.`
+        : 'Data di perangkat ini akan dihapus. Data di cloud tetap aman dan kembali saat login lagi.',
+      confirmLabel: pending ? 'Tetap logout' : 'Logout',
+      tone: 'danger',
+      icon: LogOut,
+    })
+    if (ok) await logout()
   }
 
   return (
