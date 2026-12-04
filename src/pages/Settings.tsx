@@ -101,6 +101,7 @@ export function Settings({ email }: Props) {
           </Button>
         </div>
       </section>
+      <p className="text-center text-xs text-muted-foreground">My Finote v{__APP_VERSION__}</p>
     </div>
   )
 }
