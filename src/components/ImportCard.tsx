@@ -47,6 +47,7 @@ export function ImportCard() {
           `${r.added} transaksi ditambahkan`,
           r.duplicates && `${r.duplicates} duplikat dilewati`,
           r.newCategories.length && `kategori baru: ${r.newCategories.join(', ')}`,
+          r.newAssets.length && `aset baru: ${r.newAssets.join(', ')}`,
         ]
           .filter(Boolean)
           .join(' · '),
@@ -65,7 +66,7 @@ export function ImportCard() {
         </span>
         <div className="min-w-0 flex-1">
           <p className="font-medium">Import dari Excel</p>
-          <p className="text-sm text-muted">File .xlsx dengan kolom Periode, Kategori, Catatan, IDR, Pendapatan/Pengeluaran.</p>
+          <p className="text-sm text-muted">File .xlsx dengan kolom Periode, Aset, Kategori, Catatan, IDR, Pendapatan/Pengeluaran.</p>
         </div>
       </div>
       <input

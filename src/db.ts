@@ -13,11 +13,21 @@ export interface Category {
   dirty: 0 | 1 // 1 = belum tersinkron
 }
 
+export interface Asset {
+  id: string
+  name: string
+  archivedAt: string | null
+  createdAt: string
+  updatedAt: string
+  dirty: 0 | 1
+}
+
 export interface Transaction {
   id: string
   type: TxType
   amount: number
   categoryId: string
+  assetId: string | null // null = transaksi lama sebelum ada fitur aset
   date: string // YYYY-MM-DD lokal
   note: string
   createdAt: string
@@ -29,6 +39,7 @@ export interface Transaction {
 export const db = new Dexie('my-finote') as Dexie & {
   categories: EntityTable<Category, 'id'>
   transactions: EntityTable<Transaction, 'id'>
+  assets: EntityTable<Asset, 'id'>
 }
 
 db.version(1).stores({
@@ -51,6 +62,24 @@ db.version(2)
     })
   })
 
+// id tetap + timestamp EPOCH: perangkat kedua tidak membuat aset default ganda dan tidak menimpa rename
+const defaultAssets = (): Asset[] =>
+  ['Tunai', 'Bank', 'Kartu'].map((name, i) => ({
+    id: '00000000-0000-4000-9000-' + String(i + 1).padStart(12, '0'),
+    name,
+    archivedAt: null,
+    createdAt: EPOCH,
+    updatedAt: EPOCH,
+    dirty: 1,
+  }))
+
+db.version(3)
+  .stores({ categories: 'id, type, dirty', transactions: 'id, date, dirty', assets: 'id, dirty' })
+  .upgrade(async (tx) => {
+    await tx.table('assets').bulkAdd(defaultAssets())
+    await tx.table('transactions').toCollection().modify((t: Transaction) => void (t.assetId ??= null))
+  })
+
 // id tetap supaya perangkat kedua tidak membuat kategori default ganda saat sinkron
 const DEFAULTS: [string, TxType][] = [
   ['Makan', 'expense'],
@@ -64,6 +93,7 @@ const DEFAULTS: [string, TxType][] = [
 ]
 
 db.on('populate', (tx) => {
+  tx.table('assets').bulkAdd(defaultAssets())
   tx.table('categories').bulkAdd(
     DEFAULTS.map(([name, type], i): Category => ({
       id: DEFAULT_PREFIX + String(i + 1).padStart(12, '0'),
@@ -109,17 +139,29 @@ export const renameCategory = (id: string, name: string) => db.categories.update
 
 export const archiveCategory = (id: string) => db.categories.update(id, { archivedAt: now(), ...touched() })
 
+export function addAsset(name: string) {
+  const ts = now()
+  return db.assets.add({ id: crypto.randomUUID(), name, archivedAt: null, createdAt: ts, ...touched(), updatedAt: ts })
+}
+
+export const renameAsset = (id: string, name: string) => db.assets.update(id, { name, ...touched() })
+
+export const archiveAsset = (id: string) => db.assets.update(id, { archivedAt: now(), ...touched() })
+
 /**
- * Simpan hasil import. Kategori dicocokkan per nama (tanpa beda huruf besar), dibuat jika belum ada.
+ * Simpan hasil import. Kategori & aset dicocokkan per nama (tanpa beda huruf besar), dibuat jika belum ada.
  * Duplikat dihitung sebagai multiset: 2 baris identik di file vs 2 yang sudah ada → keduanya dilewati,
  * tapi 2 jajan identik di hari yang sama tetap masuk saat import pertama.
  */
 export async function importTransactions(rows: ParsedTx[]) {
-  return db.transaction('rw', db.categories, db.transactions, async () => {
+  return db.transaction('rw', db.categories, db.transactions, db.assets, async () => {
+    const activeLast = <T extends { archivedAt: string | null }>(xs: T[]) => [...xs].sort((a, b) => Number(!a.archivedAt) - Number(!b.archivedAt))
     const cats = await db.categories.toArray()
     const catKey = (type: string, name: string) => `${type}|${name.toLowerCase()}`
     const byKey = new Map<string, Category>()
-    for (const c of [...cats].sort((a, b) => Number(!a.archivedAt) - Number(!b.archivedAt))) byKey.set(catKey(c.type, c.name), c) // aktif menimpa arsip
+    for (const c of activeLast(cats)) byKey.set(catKey(c.type, c.name), c) // aktif menimpa arsip
+    const assetByName = new Map<string, Asset>()
+    for (const a of activeLast(await db.assets.toArray())) assetByName.set(a.name.toLowerCase(), a)
     const nameOf = new Map(cats.map((c) => [c.id, c.name]))
 
     const existing = new Map<string, number>()
@@ -131,6 +173,7 @@ export async function importTransactions(rows: ParsedTx[]) {
     const ts = now()
     const base = Date.now()
     const newCats: Category[] = []
+    const newAssets: Asset[] = []
     const txs: Transaction[] = []
     let duplicates = 0
     rows.forEach((r, i) => {
@@ -147,12 +190,23 @@ export async function importTransactions(rows: ParsedTx[]) {
         byKey.set(catKey(r.type, r.categoryName), cat)
         newCats.push(cat)
       }
+      let assetId: string | null = null
+      if (r.assetName) {
+        let asset = assetByName.get(r.assetName.toLowerCase())
+        if (!asset) {
+          asset = { id: crypto.randomUUID(), name: r.assetName, archivedAt: null, createdAt: ts, updatedAt: ts, dirty: 1 }
+          assetByName.set(r.assetName.toLowerCase(), asset)
+          newAssets.push(asset)
+        }
+        assetId = asset.id
+      }
       // createdAt menurun mengikuti urutan file (terbaru dulu) agar urutan dalam satu hari terjaga
       const created = new Date(base - i).toISOString()
-      txs.push({ id: crypto.randomUUID(), type: r.type, amount: r.amount, categoryId: cat.id, date: r.date, note: r.note, createdAt: created, updatedAt: created, deletedAt: null, dirty: 1 })
+      txs.push({ id: crypto.randomUUID(), type: r.type, amount: r.amount, categoryId: cat.id, assetId, date: r.date, note: r.note, createdAt: created, updatedAt: created, deletedAt: null, dirty: 1 })
     })
     await db.categories.bulkAdd(newCats)
+    await db.assets.bulkAdd(newAssets)
     await db.transactions.bulkAdd(txs)
-    return { added: txs.length, duplicates, newCategories: newCats.map((c) => c.name) }
+    return { added: txs.length, duplicates, newCategories: newCats.map((c) => c.name), newAssets: newAssets.map((a) => a.name) }
   })
 }

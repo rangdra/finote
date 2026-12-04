@@ -106,7 +106,7 @@ Tab bar bawah: **Beranda**, **Laporan**, **Pengaturan**. Tombol **+** melayang t
 
 - Pengaturan → Import data → pilih file `.xlsx` (format ekspor dengan kolom `Periode`, `Kategori`, `Catatan`, `IDR`, `Pendapatan/Pengeluaran`).
 - `Pengeluaran` → pengeluaran, `Pendapatan` → pemasukan; jenis lain (mis. transfer), tanggal tidak valid, atau nominal 0 dilewati dan dilaporkan.
-- Kategori dicocokkan per nama tanpa beda huruf besar/spasi; yang belum ada dibuat otomatis. Kolom `Aset` diabaikan (tidak ada fitur dompet).
+- Kategori dan aset dicocokkan per nama tanpa beda huruf besar/spasi; yang belum ada dibuat otomatis.
 - Ringkasan (jumlah, periode, total) dikonfirmasi dulu. Transaksi yang sudah ada (tanggal, jenis, nominal, kategori, catatan sama) tidak diimpor ulang.
 - Hasil import ditandai belum tersinkron dan ikut naik ke cloud.
 
@@ -114,6 +114,15 @@ Tab bar bawah: **Beranda**, **Laporan**, **Pengaturan**. Tombol **+** melayang t
 
 - Pengaturan → Data → **Hapus semua transaksi**, dengan konfirmasi berisi jumlah transaksi.
 - Soft delete semua transaksi sehingga ikut terhapus di cloud dan perangkat lain. Kategori tidak disentuh.
+
+### 4.11 Aset
+
+- Setiap transaksi baru wajib punya **Aset** (sumber dana), default aset yang terakhir dipakai (pertama kali: Tunai).
+- Master aset dikelola di tab **Master** (dulu "Kategori") → Aset: tambah, ubah nama, hapus (= arsip). Default: Tunai, Bank, Kartu.
+- Transaksi lama sebelum fitur ini tetap tanpa aset; boleh diisi saat diedit.
+- Import Excel memetakan kolom `Aset` per nama (dibuat jika belum ada).
+- Belum ada saldo per aset maupun transfer antar aset.
+- Supabase: tabel `assets` + kolom `transactions.asset_id` (migrasi `supabase/002_assets.sql`).
 
 ## 5. Model Data
 
@@ -190,4 +199,4 @@ Pemilik membuat project Supabase (panduan + file SQL schema & RLS disediakan), l
 
 ## 9. Di Luar Cakupan v1
 
-Multi-user, dompet/akun & transfer, saldo kumulatif, budget & peringatan, export, pencarian/filter, foto struk, tag, metode bayar, multi-currency, periode gajian kustom, lupa password, notifikasi push, layout desktop.
+Multi-user, saldo per aset & transfer antar aset, saldo kumulatif, budget & peringatan, export, pencarian/filter, foto struk, tag, metode bayar, multi-currency, periode gajian kustom, lupa password, notifikasi push, layout desktop.

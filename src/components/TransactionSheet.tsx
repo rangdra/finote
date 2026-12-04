@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { Delete, Trash2, X } from 'lucide-react'
-import { deleteTransaction, saveTransaction, type Category, type Transaction, type TxType } from '../db'
+import { deleteTransaction, saveTransaction, type Asset, type Category, type Transaction, type TxType } from '../db'
 import { applyKey, type KeypadKey } from '../lib/money'
 import { todayISO } from '../lib/date'
 import { categoryColor } from '../lib/categoryStyle'
@@ -11,19 +11,23 @@ interface Props {
   /** undefined = tertutup, null = transaksi baru, objek = edit */
   editing: Transaction | null | undefined
   categories: Category[]
+  assets: Asset[]
   onClose: () => void
 }
+
+const LAST_ASSET = 'lastAssetId'
 
 const KEYS: KeypadKey[] = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '000', '0', 'back']
 const fmt = new Intl.NumberFormat('id-ID')
 
-export function TransactionSheet({ editing, categories, onClose }: Props) {
+export function TransactionSheet({ editing, categories, assets, onClose }: Props) {
   const ref = useRef<HTMLDialogElement>(null)
   const [type, setType] = useState<TxType>('expense')
   const [amount, setAmount] = useState(0)
   const [categoryId, setCategoryId] = useState('')
   const [date, setDate] = useState(todayISO())
   const [note, setNote] = useState('')
+  const [assetId, setAssetId] = useState('')
 
   useEffect(() => {
     const d = ref.current!
@@ -33,16 +37,26 @@ export function TransactionSheet({ editing, categories, onClose }: Props) {
     setCategoryId(editing?.categoryId ?? '')
     setDate(editing?.date ?? todayISO())
     setNote(editing?.note ?? '')
+    if (editing) setAssetId(editing.assetId ?? '')
+    else {
+      // transaksi baru: aset terakhir dipakai, kalau sudah tidak aktif → aset aktif pertama (Tunai)
+      const active = assets.filter((a) => !a.archivedAt)
+      const last = localStorage.getItem(LAST_ASSET)
+      setAssetId(active.find((a) => a.id === last)?.id ?? active[0]?.id ?? '')
+    }
     if (!d.open) {
       d.showModal()
       d.focus() // fokus ke dialog, bukan tombol pertama, agar tidak muncul cincin fokus
     }
-  }, [editing])
+  }, [editing]) // eslint-disable-line react-hooks/exhaustive-deps -- reset hanya saat sheet dibuka
 
   // kategori arsip tetap tampil kalau sedang dipakai transaksi yang diedit
   const options = categories.filter((c) => c.type === type && (!c.archivedAt || c.id === editing?.categoryId))
   const selected = categories.find((c) => c.id === categoryId)
-  const canSave = amount > 0 && !!categoryId && !!date
+  const assetOptions = assets.filter((a) => !a.archivedAt || a.id === editing?.assetId)
+  // aset wajib untuk transaksi baru; transaksi lama tanpa aset boleh tetap kosong saat diedit
+  const assetOk = !!assetId || (!!editing && editing.assetId === null)
+  const canSave = amount > 0 && !!categoryId && !!date && assetOk
 
   function changeType(t: TxType) {
     setType(t)
@@ -51,7 +65,8 @@ export function TransactionSheet({ editing, categories, onClose }: Props) {
 
   async function save() {
     if (!canSave) return
-    await saveTransaction({ id: editing?.id, type, amount, categoryId, date, note: note.trim() })
+    await saveTransaction({ id: editing?.id, type, amount, categoryId, assetId: assetId || null, date, note: note.trim() })
+    if (assetId) localStorage.setItem(LAST_ASSET, assetId)
     onClose()
   }
 
@@ -71,7 +86,7 @@ export function TransactionSheet({ editing, categories, onClose }: Props) {
 
   // keyboard fisik (browser desktop): angka, Backspace, Enter
   function onKeyDown(e: KeyboardEvent) {
-    if (e.target instanceof HTMLInputElement) return
+    if (e.target instanceof HTMLInputElement || e.target instanceof HTMLSelectElement) return
     if (/^[0-9]$/.test(e.key)) setAmount((a) => applyKey(a, e.key as KeypadKey))
     else if (e.key === 'Backspace') setAmount((a) => applyKey(a, 'back'))
     else if (e.key === 'Enter') save()
@@ -157,6 +172,25 @@ export function TransactionSheet({ editing, categories, onClose }: Props) {
 
         <div className="divide-y divide-line rounded-2xl bg-card shadow-card">
           <label className="flex items-center justify-between gap-4 px-4 py-3">
+            <span className="text-sm font-medium">Aset</span>
+            <select
+              value={assetId}
+              onChange={(e) => setAssetId(e.target.value)}
+              className={`min-w-0 cursor-pointer bg-transparent text-right text-sm outline-none ${assetId ? '' : 'text-muted'}`}
+            >
+              {!assetId && (
+                <option value="" disabled>
+                  {assetOptions.length ? 'Pilih aset' : 'Belum ada aset'}
+                </option>
+              )}
+              {assetOptions.map((a) => (
+                <option key={a.id} value={a.id}>
+                  {a.name}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="flex items-center justify-between gap-4 px-4 py-3">
             <span className="text-sm font-medium">Tanggal</span>
             <input type="date" required value={date} onChange={(e) => setDate(e.target.value)} className="bg-transparent text-right text-sm text-muted outline-none" />
           </label>
@@ -191,7 +225,7 @@ export function TransactionSheet({ editing, categories, onClose }: Props) {
           disabled={!canSave}
           className="h-14 rounded-full bg-brand font-semibold text-brand-ink transition-opacity disabled:bg-card disabled:text-muted disabled:shadow-card"
         >
-          {amount <= 0 ? 'Masukkan nominal' : !categoryId ? 'Pilih kategori' : 'Simpan'}
+          {amount <= 0 ? 'Masukkan nominal' : !categoryId ? 'Pilih kategori' : !assetOk ? 'Pilih aset' : 'Simpan'}
         </button>
       </div>
     </dialog>

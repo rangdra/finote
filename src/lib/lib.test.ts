@@ -10,6 +10,7 @@ const tx = (type: Transaction['type'], amount: number, categoryId = 'c1'): Trans
   type,
   amount,
   categoryId,
+  assetId: null,
   date: '2026-12-04',
   note: '',
   createdAt: '',

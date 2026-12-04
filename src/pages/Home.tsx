@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { ArrowDownLeft, ArrowUpRight, ReceiptText } from 'lucide-react'
-import type { Category, Transaction } from '../db'
+import type { Asset, Category, Transaction } from '../db'
 import { useMonthTransactions, usePendingCount } from '../hooks'
 import { useSyncState } from '../sync'
 import { CategoryTile, MonthNav, SectionTitle } from '../components/ui'
@@ -12,12 +12,13 @@ interface Props {
   month: string
   setMonth: (m: string) => void
   categories: Map<string, Category>
+  assets: Map<string, Asset>
   onEdit: (t: Transaction) => void
   onAdd: () => void
   onSeeReport: () => void
 }
 
-export function Home({ month, setMonth, categories, onEdit, onAdd, onSeeReport }: Props) {
+export function Home({ month, setMonth, categories, assets, onEdit, onAdd, onSeeReport }: Props) {
   const txs = useMonthTransactions(month)
   const { income, expense, net } = summarize(txs)
   const byCategory = expenseByCategory(txs, categories)
@@ -116,7 +117,9 @@ export function Home({ month, setMonth, categories, onEdit, onAdd, onSeeReport }
                         <CategoryTile id={t.categoryId} name={cat?.name ?? '?'} />
                         <div className="min-w-0 flex-1">
                           <p className="truncate font-medium">{cat?.name ?? 'Tanpa kategori'}</p>
-                          <p className="truncate text-sm text-muted">{t.note || (t.type === 'income' ? 'Pemasukan' : 'Pengeluaran')}</p>
+                          <p className="truncate text-sm text-muted">
+                            {[t.assetId && assets.get(t.assetId)?.name, t.note].filter(Boolean).join(' · ') || (t.type === 'income' ? 'Pemasukan' : 'Pengeluaran')}
+                          </p>
                         </div>
                         <p className={`font-semibold whitespace-nowrap ${t.type === 'income' ? 'text-income' : ''}`}>
                           {t.type === 'income' ? '+' : '−'}

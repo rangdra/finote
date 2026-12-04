@@ -1,24 +1,24 @@
 import { useState } from 'react'
 import { ChartPie, House, Plus, Settings as SettingsIcon, Shapes, type LucideIcon } from 'lucide-react'
 import type { Transaction } from './db'
-import { useCategories, useSession, useTheme } from './hooks'
+import { useAssets, useCategories, useSession, useTheme } from './hooks'
 import { monthOf, todayISO } from './lib/date'
 import { Home } from './pages/Home'
 import { Reports } from './pages/Reports'
-import { Categories } from './pages/Categories'
+import { Master } from './pages/Master'
 import { Settings } from './pages/Settings'
 import { Login } from './pages/Login'
 import { TransactionSheet } from './components/TransactionSheet'
 import { ConfirmHost } from './components/ConfirmDialog'
 
-type Tab = 'home' | 'reports' | 'categories' | 'settings'
+type Tab = 'home' | 'reports' | 'master' | 'settings'
 
 const LEFT: [Tab, string, LucideIcon][] = [
   ['home', 'Beranda', House],
   ['reports', 'Laporan', ChartPie],
 ]
 const RIGHT: [Tab, string, LucideIcon][] = [
-  ['categories', 'Kategori', Shapes],
+  ['master', 'Master', Shapes],
   ['settings', 'Pengaturan', SettingsIcon],
 ]
 
@@ -28,6 +28,7 @@ export default function App() {
   const [editing, setEditing] = useState<Transaction | null | undefined>(undefined)
   const [theme, setTheme] = useTheme()
   const categories = useCategories()
+  const assets = useAssets()
   const session = useSession()
 
   const shell = 'mx-auto min-h-dvh max-w-[480px] bg-surface pt-[env(safe-area-inset-top)] text-ink'
@@ -61,13 +62,14 @@ export default function App() {
             month={month}
             setMonth={setMonth}
             categories={categories.byId}
+            assets={assets.byId}
             onEdit={setEditing}
             onAdd={() => setEditing(null)}
             onSeeReport={() => setTab('reports')}
           />
         )}
         {tab === 'reports' && <Reports month={month} setMonth={setMonth} categories={categories.byId} />}
-        {tab === 'categories' && <Categories categories={categories.list} />}
+        {tab === 'master' && <Master categories={categories.list} assets={assets.list} />}
         {tab === 'settings' && <Settings theme={theme} setTheme={setTheme} email={session.user.email ?? ''} />}
       </main>
 
@@ -87,7 +89,7 @@ export default function App() {
         </div>
       </nav>
 
-      <TransactionSheet editing={editing} categories={categories.list} onClose={() => setEditing(undefined)} />
+      <TransactionSheet editing={editing} categories={categories.list} assets={assets.list} onClose={() => setEditing(undefined)} />
       <ConfirmHost />
     </div>
   )

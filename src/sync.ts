@@ -10,8 +10,8 @@ if (!url || !key) throw new Error('VITE_SUPABASE_URL / VITE_SUPABASE_PUBLISHABLE
 
 export const supabase = createClient(url, key)
 
-// urutan penting: kategori dulu karena transaksi punya foreign key ke kategori
-const TABLES = ['categories', 'transactions'] as const
+// urutan penting: kategori & aset dulu karena transaksi punya foreign key ke keduanya
+const TABLES = ['categories', 'assets', 'transactions'] as const
 type Table = (typeof TABLES)[number]
 const PAGE = 1000
 
@@ -30,8 +30,11 @@ const setState = (p: Partial<SyncState>) => {
 const subscribe = (l: () => void) => (listeners.add(l), () => void listeners.delete(l))
 export const useSyncState = () => useSyncExternalStore(subscribe, () => state)
 
-export const pendingCount = async () =>
-  (await db.categories.where('dirty').equals(1).count()) + (await db.transactions.where('dirty').equals(1).count())
+export const pendingCount = async () => {
+  let n = 0
+  for (const t of TABLES) n += await db.table(t).where('dirty').equals(1).count()
+  return n
+}
 
 // ---- sinkron ----
 let running: Promise<void> | null = null
@@ -126,7 +129,7 @@ export function startAutoSync() {
 
 export async function logout() {
   await supabase.auth.signOut({ scope: 'local' })
-  await Promise.all([db.categories.clear(), db.transactions.clear()])
+  await Promise.all(TABLES.map((t) => db.table(t).clear()))
   for (const k of ['lastSync', ...TABLES.map((t) => `cursor:${t}`)]) localStorage.removeItem(k)
   setState({ lastSync: null, error: null })
 }

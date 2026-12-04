@@ -7,6 +7,7 @@ export interface ParsedTx {
   type: TxType
   amount: number
   categoryName: string
+  assetName: string // '' jika file tidak punya kolom Aset
   date: string // YYYY-MM-DD
   note: string
 }
@@ -47,7 +48,8 @@ export function parseRows(rows: Cell[][]): ParseResult {
   const missing = REQUIRED.filter((h) => !header.includes(h))
   if (missing.length) throw new Error(`Format tidak dikenali. Kolom tidak ditemukan: ${missing.join(', ')}`)
   const col = (h: string) => header.indexOf(h)
-  const [iDate, iCat, iAmt, iType, iNote] = [col('Periode'), col('Kategori'), col('IDR'), col('Pendapatan/Pengeluaran'), col('Catatan')]
+  // indexOf = kolom "Aset" pertama (ekspor ini punya kolom "Aset" kedua berisi nominal)
+  const [iDate, iCat, iAmt, iType, iNote, iAsset] = [col('Periode'), col('Kategori'), col('IDR'), col('Pendapatan/Pengeluaran'), col('Catatan'), col('Aset')]
 
   const txs: ParsedTx[] = []
   const skipped: Record<string, number> = {}
@@ -71,7 +73,14 @@ export function parseRows(rows: Cell[][]): ParseResult {
       skip('nominal kosong')
       continue
     }
-    txs.push({ type, amount, date, categoryName: text(row[iCat]) || 'Lainnya', note: iNote >= 0 ? text(row[iNote]) : '' })
+    txs.push({
+      type,
+      amount,
+      date,
+      categoryName: text(row[iCat]) || 'Lainnya',
+      assetName: iAsset >= 0 ? text(row[iAsset]) : '',
+      note: iNote >= 0 ? text(row[iNote]) : '',
+    })
   }
   return { txs, skipped }
 }

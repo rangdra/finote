@@ -27,11 +27,20 @@ describe('parseRows', () => {
       [null, null, null, null, null, null, null],
     ])
     expect(r.txs).toEqual([
-      { type: 'expense', amount: 23000, date: '2026-12-03', categoryName: 'Uang Jajan', note: 'Mie ayam' },
-      { type: 'income', amount: 8500000, date: '2026-12-03', categoryName: 'Gaji', note: '' },
-      { type: 'expense', amount: 1501, date: '2026-12-03', categoryName: 'Lainnya', note: '' },
+      { type: 'expense', amount: 23000, date: '2026-12-03', categoryName: 'Uang Jajan', assetName: 'Bank', note: 'Mie ayam' },
+      { type: 'income', amount: 8500000, date: '2026-12-03', categoryName: 'Gaji', assetName: 'Bank', note: '' },
+      { type: 'expense', amount: 1501, date: '2026-12-03', categoryName: 'Lainnya', assetName: 'Bank', note: '' },
     ])
     expect(r.skipped).toEqual({ 'jenis "Transfer-Out"': 1, 'tanggal tidak valid': 1, 'nominal kosong': 1 })
+  })
+
+  it('kolom Aset opsional; kolom "Aset" kedua (nominal) diabaikan', () => {
+    const r = parseRows([
+      ['Periode', 'Aset', 'Kategori', 'IDR', 'Pendapatan/Pengeluaran', 'Aset'],
+      [46359.5, ' tunai ', 'Makan', 1000, 'Pengeluaran', 1000],
+    ])
+    expect(r.txs[0].assetName).toBe('tunai')
+    expect(parseRows([['Periode', 'Kategori', 'IDR', 'Pendapatan/Pengeluaran'], [46359.5, 'Makan', 1000, 'Pengeluaran']]).txs[0].assetName).toBe('')
   })
 
   it('menolak file dengan kolom wajib yang hilang', () => {
