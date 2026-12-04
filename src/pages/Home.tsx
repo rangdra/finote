@@ -1,12 +1,11 @@
 import type { ReactNode } from 'react'
 import { ArrowDownLeft, ArrowUpRight, ReceiptText } from 'lucide-react'
 import type { Asset, Category, Transaction } from '../db'
-import { useMonthTransactions, usePendingCount } from '../hooks'
-import { useSyncState } from '../sync'
+import { useMonthTransactions } from '../hooks'
 import { CategoryTile, MonthNav, SectionTitle } from '../components/common'
 import { expenseByCategory, summarize } from '../lib/summary'
 import { formatRupiah } from '../lib/money'
-import { dayLabel, timeAgo } from '../lib/date'
+import { dayLabel } from '../lib/date'
 import { Button } from '@/components/ui/button'
 
 interface Props {
@@ -23,34 +22,14 @@ export function Home({ month, setMonth, categories, assets, onEdit, onAdd, onSee
   const txs = useMonthTransactions(month)
   const { income, expense, net } = summarize(txs)
   const byCategory = expenseByCategory(txs, categories)
-  const pending = usePendingCount()
-  const { lastSync, syncing } = useSyncState()
 
   const byDate = new Map<string, Transaction[]>()
   for (const t of [...txs].sort((a, b) => b.date.localeCompare(a.date) || b.createdAt.localeCompare(a.createdAt))) {
     byDate.set(t.date, [...(byDate.get(t.date) ?? []), t])
   }
 
-  const syncText = syncing
-    ? 'Menyinkronkan…'
-    : pending
-      ? `${pending} belum tersinkron`
-      : lastSync
-        ? `Tersinkron ${timeAgo(lastSync)}`
-        : 'Belum tersinkron'
-
   return (
     <div className="flex flex-col gap-6 px-5 pt-4 pb-6">
-      <header className="flex items-center gap-3">
-        <img src="/favicon.svg" alt="" className="size-10 rounded-xl" />
-        <div>
-          <p className="text-[20px] leading-tight font-bold tracking-tight text-primary">My Finote</p>
-          <p className={`text-[11px] font-medium uppercase tracking-[0.08em] ${pending && !syncing ? 'text-pending' : 'text-muted-foreground'}`}>
-            {syncText}
-          </p>
-        </div>
-      </header>
-
       <section aria-label="Ringkasan bulan" className="rounded-3xl bg-primary p-5 text-white shadow-fab">
         <div className="-mx-2 -mt-1 flex justify-center">
           <MonthNav month={month} onChange={setMonth} tone="onBrand" />

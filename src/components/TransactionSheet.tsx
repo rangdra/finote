@@ -1,11 +1,14 @@
 import { useEffect, useState, type CSSProperties, type KeyboardEvent } from 'react'
-import { Delete, Trash2, X } from 'lucide-react'
+import { CalendarDays, Delete, Trash2, X } from 'lucide-react'
+import { id } from 'react-day-picker/locale'
 import { deleteTransaction, saveTransaction, type Asset, type Category, type Transaction, type TxType } from '../db'
 import { applyKey, type KeypadKey } from '../lib/money'
 import { todayISO } from '../lib/date'
 import { categoryColor } from '../lib/categoryStyle'
 import { Segmented } from './common'
 import { Button } from '@/components/ui/button'
+import { Calendar } from '@/components/ui/calendar'
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { Drawer, DrawerClose, DrawerContent, DrawerDescription, DrawerHeader, DrawerTitle } from '@/components/ui/drawer'
 import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
@@ -22,8 +25,59 @@ interface Props {
 
 const LAST_ASSET = 'lastAssetId'
 
+// baris kategori dengan mouse: roda vertikal → geser samping, tahan klik kiri lalu seret.
+// Sentuhan (iPhone) tidak diubah: scroll native dan swipe drawer tetap jalan.
+function mouseScroll(el: HTMLDivElement | null) {
+  if (!el) return
+  const onWheel = (e: WheelEvent) => {
+    if (Math.abs(e.deltaY) <= Math.abs(e.deltaX)) return
+    const max = el.scrollWidth - el.clientWidth
+    // di ujung baris, biarkan roda menggulir sheet seperti biasa
+    if ((e.deltaY < 0 && el.scrollLeft <= 0) || (e.deltaY > 0 && el.scrollLeft >= max - 1)) return
+    el.scrollLeft += e.deltaY
+    e.preventDefault()
+  }
+  let startX = 0
+  let startLeft = 0
+  let dragged = false
+  const onMove = (e: PointerEvent) => {
+    const dx = e.clientX - startX
+    if (Math.abs(dx) > 5) dragged = true
+    if (dragged) el.scrollLeft = startLeft - dx
+  }
+  const onUp = () => {
+    window.removeEventListener('pointermove', onMove)
+    window.removeEventListener('pointerup', onUp)
+  }
+  const onDown = (e: PointerEvent) => {
+    if (e.pointerType !== 'mouse' || e.button !== 0) return
+    e.stopPropagation() // jangan sampai vaul menganggap ini seret drawer
+    startX = e.clientX
+    startLeft = el.scrollLeft
+    dragged = false
+    window.addEventListener('pointermove', onMove)
+    window.addEventListener('pointerup', onUp)
+  }
+  // seretan tidak boleh ikut memilih kategori di bawah kursor
+  const onClick = (e: MouseEvent) => {
+    if (dragged) e.stopPropagation(), e.preventDefault(), (dragged = false)
+  }
+  el.addEventListener('wheel', onWheel, { passive: false })
+  el.addEventListener('pointerdown', onDown)
+  el.addEventListener('click', onClick, true)
+  return () => {
+    onUp()
+    el.removeEventListener('wheel', onWheel)
+    el.removeEventListener('pointerdown', onDown)
+    el.removeEventListener('click', onClick, true)
+  }
+}
+
 const KEYS: KeypadKey[] = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '000', '0', 'back']
 const fmt = new Intl.NumberFormat('id-ID')
+const dateFmt = new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'short', year: 'numeric' })
+// tanggal disimpan 'YYYY-MM-DD' (lokal); Date dibuat dari komponen lokal agar tidak geser zona waktu
+const fromISO = (s: string) => new Date(Number(s.slice(0, 4)), Number(s.slice(5, 7)) - 1, Number(s.slice(8, 10)))
 
 export function TransactionSheet({ editing, categories, assets, onClose }: Props) {
   const [type, setType] = useState<TxType>('expense')
@@ -32,6 +86,7 @@ export function TransactionSheet({ editing, categories, assets, onClose }: Props
   const [date, setDate] = useState(todayISO())
   const [note, setNote] = useState('')
   const [assetId, setAssetId] = useState('')
+  const [dateOpen, setDateOpen] = useState(false)
 
   useEffect(() => {
     if (editing === undefined) return
@@ -156,7 +211,8 @@ export function TransactionSheet({ editing, categories, assets, onClose }: Props
               value={categoryId}
               onValueChange={(v) => v && setCategoryId(v)}
               aria-label="Kategori"
-              className="no-scrollbar -mx-5 w-auto justify-start overflow-x-auto px-5 py-1"
+              ref={mouseScroll}
+              className="no-scrollbar -mx-5 w-auto shrink-0 select-none justify-start overflow-x-auto px-5 py-1"
             >
               {options.map((c) => (
                 <ToggleGroupItem
@@ -196,10 +252,32 @@ export function TransactionSheet({ editing, categories, assets, onClose }: Props
                 </SelectContent>
               </Select>
             </div>
-            <label className="flex items-center justify-between gap-4 px-4 py-3">
-              <span className="text-sm font-medium">Tanggal</span>
-              <input type="date" required value={date} onChange={(e) => setDate(e.target.value)} className="bg-transparent text-right text-sm text-muted-foreground outline-none" />
-            </label>
+            <div className="flex items-center justify-between gap-4 px-4 py-2">
+              <span id="date-label" className="text-sm font-medium">
+                Tanggal
+              </span>
+              <Popover open={dateOpen} onOpenChange={setDateOpen}>
+                <PopoverTrigger asChild>
+                  <Button variant="ghost" aria-labelledby="date-label" className="h-9 gap-1.5 px-2 font-normal hover:bg-transparent">
+                    {dateFmt.format(fromISO(date))}
+                    <CalendarDays className="size-4 text-muted-foreground" />
+                  </Button>
+                </PopoverTrigger>
+                <PopoverContent align="end" className="w-auto rounded-2xl p-0">
+                  <Calendar
+                    mode="single"
+                    locale={id}
+                    selected={fromISO(date)}
+                    defaultMonth={fromISO(date)}
+                    required
+                    onSelect={(d) => {
+                      setDate(todayISO(d))
+                      setDateOpen(false)
+                    }}
+                  />
+                </PopoverContent>
+              </Popover>
+            </div>
             <label className="flex items-center justify-between gap-4 px-4 py-2">
               <span className="text-sm font-medium">Catatan</span>
               <Input

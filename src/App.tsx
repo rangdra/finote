@@ -10,6 +10,7 @@ import { Settings } from './pages/Settings'
 import { Login } from './pages/Login'
 import { TransactionSheet } from './components/TransactionSheet'
 import { ConfirmHost } from './components/ConfirmDialog'
+import { AppHeader } from './components/AppHeader'
 import { Button } from '@/components/ui/button'
 
 type Tab = 'home' | 'reports' | 'master' | 'settings'
@@ -27,7 +28,7 @@ export default function App() {
   const [tab, setTab] = useState<Tab>('home')
   const [month, setMonth] = useState(() => monthOf(todayISO()))
   const [editing, setEditing] = useState<Transaction | null | undefined>(undefined)
-  const [theme, setTheme] = useTheme()
+  const [, setTheme, isDark] = useTheme()
   const categories = useCategories()
   const assets = useAssets()
   const session = useSession()
@@ -57,6 +58,7 @@ export default function App() {
 
   return (
     <div className={`${shell} pb-[calc(5rem+env(safe-area-inset-bottom))]`}>
+      <AppHeader isDark={isDark} onDarkChange={(dark) => setTheme(dark ? 'dark' : 'light')} />
       <main>
         {tab === 'home' && (
           <Home
@@ -71,7 +73,7 @@ export default function App() {
         )}
         {tab === 'reports' && <Reports month={month} setMonth={setMonth} categories={categories.byId} />}
         {tab === 'master' && <Master categories={categories.list} assets={assets.list} />}
-        {tab === 'settings' && <Settings theme={theme} setTheme={setTheme} email={session.user.email ?? ''} />}
+        {tab === 'settings' && <Settings email={session.user.email ?? ''} />}
       </main>
 
       <nav className="fixed inset-x-0 bottom-0 mx-auto max-w-[480px] rounded-t-3xl bg-card pb-[env(safe-area-inset-bottom)] shadow-[0_-8px_24px_-12px_rgb(21_21_40/0.15)] dark:border-t dark:border-border dark:shadow-none">

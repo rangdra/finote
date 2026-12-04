@@ -1,20 +1,18 @@
 import { CloudCheck, CloudUpload, LogOut, RefreshCw, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { activeTransactionCount, clearAllTransactions } from '../db'
-import { usePendingCount, type ThemeMode } from '../hooks'
+import { usePendingCount } from '../hooks'
 import { logout, sync, useSyncState } from '../sync'
-import { SectionTitle, Segmented } from '../components/common'
+import { SectionTitle } from '../components/common'
 import { ImportCard } from '../components/ImportCard'
 import { ask } from '../components/ConfirmDialog'
 import { Button } from '@/components/ui/button'
 
 interface Props {
-  theme: ThemeMode
-  setTheme: (m: ThemeMode) => void
   email: string
 }
 
-export function Settings({ theme, setTheme, email }: Props) {
+export function Settings({ email }: Props) {
   const pending = usePendingCount()
   const { syncing, lastSync, error } = useSyncState()
 
@@ -50,20 +48,6 @@ export function Settings({ theme, setTheme, email }: Props) {
   return (
     <div className="flex flex-col gap-6 px-5 pt-4 pb-6">
       <h1 className="text-[22px] font-bold tracking-tight">Pengaturan</h1>
-
-      <section className="flex flex-col gap-3">
-        <SectionTitle>Tema</SectionTitle>
-        <Segmented
-          label="Tema"
-          value={theme}
-          onChange={setTheme}
-          options={[
-            ['light', 'Terang'],
-            ['dark', 'Gelap'],
-            ['system', 'Sistem'],
-          ]}
-        />
-      </section>
 
       <section className="flex flex-col gap-3">
         <SectionTitle>Sinkron</SectionTitle>

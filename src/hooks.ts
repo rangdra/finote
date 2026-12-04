@@ -34,16 +34,20 @@ export type ThemeMode = 'light' | 'dark' | 'system'
 
 export function useTheme() {
   const [mode, setMode] = useState<ThemeMode>(() => (localStorage.getItem('theme') as ThemeMode) || 'system')
+  const [isDark, setIsDark] = useState(() => document.documentElement.classList.contains('dark'))
   useEffect(() => {
     localStorage.setItem('theme', mode)
     const mq = matchMedia('(prefers-color-scheme: dark)')
-    const apply = () =>
-      document.documentElement.classList.toggle('dark', mode === 'dark' || (mode === 'system' && mq.matches))
+    const apply = () => {
+      const dark = mode === 'dark' || (mode === 'system' && mq.matches)
+      document.documentElement.classList.toggle('dark', dark)
+      setIsDark(dark)
+    }
     apply()
     mq.addEventListener('change', apply)
     return () => mq.removeEventListener('change', apply)
   }, [mode])
-  return [mode, setMode] as const
+  return [mode, setMode, isDark] as const
 }
 
 /** undefined = masih memuat, null = belum login */

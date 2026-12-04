@@ -74,7 +74,7 @@ Satu orang: pemilik aplikasi. Tidak ada pendaftaran publik.
 ### 4.5 Pengaturan
 
 - Kelola kategori (per jenis).
-- Tema: **Terang / Gelap / Ikuti sistem** (disimpan per perangkat).
+- Tema: awalnya **ikut sistem**; switch Gelap/Terang di header menyimpan pilihan per perangkat.
 - Status sinkron: jumlah perubahan belum tersinkron, waktu sinkron terakhir, tombol "Sinkron sekarang". *(Fase 2)*
 - Logout. *(Fase 2)*
 
@@ -178,7 +178,7 @@ Semua fitur 4.1–4.4, 4.6, tema di 4.5, PWA installable, deploy ke Vercel. Tanp
 - [ ] Tambah/edit/hapus transaksi berjalan; ringkasan bulan terhitung benar.
 - [ ] Kategori bisa ditambah, diubah, diarsipkan; transaksi lama tetap menampilkan kategori arsip.
 - [ ] Laporan per kategori sesuai data.
-- [ ] Tema Terang/Gelap/Sistem berfungsi.
+- [ ] Switch tema di header berfungsi (default ikut sistem).
 - [ ] Di browser desktop, tampilan terkunci max 480px di tengah.
 
 ### Fase 2 — Login & Sinkron
