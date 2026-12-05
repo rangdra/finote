@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { useEffect, type ReactNode } from 'react'
 import { ArrowDownLeft, ArrowUpRight, ReceiptText } from 'lucide-react'
 import type { Asset, Category, Transaction } from '../db'
 import { useMonthTransactions } from '../hooks'
@@ -16,10 +16,24 @@ interface Props {
   onEdit: (t: Transaction) => void
   onAdd: () => void
   onSeeReport: () => void
+  /** tanggal grup yang perlu di-scroll (setelah tambah transaksi) */
+  scrollTo: string | null
+  onScrolled: () => void
 }
 
-export function Home({ month, setMonth, categories, assets, onEdit, onAdd, onSeeReport }: Props) {
+export function Home({ month, setMonth, categories, assets, onEdit, onAdd, onSeeReport, scrollTo, onScrolled }: Props) {
   const txs = useMonthTransactions(month)
+
+  // tunggu grup tanggalnya muncul (liveQuery) dan drawer selesai menutup, baru scroll
+  useEffect(() => {
+    const el = scrollTo && document.getElementById(`day-${scrollTo}`)
+    if (!el) return
+    const t = setTimeout(() => {
+      el.scrollIntoView({ behavior: 'smooth', block: 'start' })
+      onScrolled()
+    }, 350)
+    return () => clearTimeout(t)
+  }, [scrollTo, txs]) // eslint-disable-line react-hooks/exhaustive-deps
   const { income, expense, net } = summarize(txs)
   const byCategory = expenseByCategory(txs, categories)
 
@@ -86,7 +100,7 @@ export function Home({ month, setMonth, categories, assets, onEdit, onAdd, onSee
         [...byDate].map(([date, items]) => {
           const day = summarize(items).net
           return (
-            <section key={date} className="flex flex-col gap-3">
+            <section key={date} id={`day-${date}`} className="flex scroll-mt-4 flex-col gap-3">
               <SectionTitle action={<span className="text-sm text-muted-foreground">{formatRupiah(day)}</span>}>{dayLabel(date)}</SectionTitle>
               <ul className="divide-y divide-border rounded-2xl bg-card shadow-card">
                 {items.map((t) => {

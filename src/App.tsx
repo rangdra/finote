@@ -28,6 +28,7 @@ export default function App() {
   const [tab, setTab] = useState<Tab>('home')
   const [month, setMonth] = useState(() => monthOf(todayISO()))
   const [editing, setEditing] = useState<Transaction | null | undefined>(undefined)
+  const [scrollTo, setScrollTo] = useState<string | null>(null)
   const [, setTheme, isDark] = useTheme()
   const categories = useCategories()
   const assets = useAssets()
@@ -69,6 +70,8 @@ export default function App() {
             onEdit={setEditing}
             onAdd={() => setEditing(null)}
             onSeeReport={() => setTab('reports')}
+            scrollTo={scrollTo}
+            onScrolled={() => setScrollTo(null)}
           />
         )}
         {tab === 'reports' && <Reports month={month} setMonth={setMonth} categories={categories.byId} />}
@@ -92,7 +95,13 @@ export default function App() {
         </div>
       </nav>
 
-      <TransactionSheet editing={editing} categories={categories.list} assets={assets.list} onClose={() => setEditing(undefined)} />
+      <TransactionSheet editing={editing} categories={categories.list} assets={assets.list} onClose={() => setEditing(undefined)}
+        onAdded={(date) => {
+          setTab('home')
+          setMonth(monthOf(date))
+          setScrollTo(date)
+        }}
+      />
       <ConfirmHost />
     </div>
   )
