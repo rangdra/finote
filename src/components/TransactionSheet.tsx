@@ -21,8 +21,8 @@ interface Props {
   categories: Category[]
   assets: Asset[]
   onClose: () => void
-  /** dipanggil setelah transaksi BARU tersimpan, dengan tanggalnya */
-  onAdded: (date: string) => void
+  /** dipanggil setelah transaksi (baru atau edit) tersimpan, dengan tanggalnya */
+  onSaved: (date: string) => void
 }
 
 const LAST_ASSET = 'lastAssetId'
@@ -81,7 +81,7 @@ const dateFmt = new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'short
 // tanggal disimpan 'YYYY-MM-DD' (lokal); Date dibuat dari komponen lokal agar tidak geser zona waktu
 const fromISO = (s: string) => new Date(Number(s.slice(0, 4)), Number(s.slice(5, 7)) - 1, Number(s.slice(8, 10)))
 
-export function TransactionSheet({ editing, categories, assets, onClose, onAdded }: Props) {
+export function TransactionSheet({ editing, categories, assets, onClose, onSaved }: Props) {
   const [type, setType] = useState<TxType>('expense')
   const [amount, setAmount] = useState(0)
   const [categoryId, setCategoryId] = useState('')
@@ -124,7 +124,7 @@ export function TransactionSheet({ editing, categories, assets, onClose, onAdded
     await saveTransaction({ id: editing?.id, type, amount, categoryId, assetId: assetId || null, date, note: note.trim() })
     if (assetId) localStorage.setItem(LAST_ASSET, assetId)
     onClose()
-    if (!editing) onAdded(date)
+    onSaved(date)
   }
 
   async function remove() {

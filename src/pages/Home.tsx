@@ -16,7 +16,7 @@ interface Props {
   onEdit: (t: Transaction) => void
   onAdd: () => void
   onSeeReport: () => void
-  /** tanggal grup yang perlu di-scroll (setelah tambah transaksi) */
+  /** tanggal grup yang perlu di-scroll (setelah simpan transaksi) */
   scrollTo: string | null
   onScrolled: () => void
 }

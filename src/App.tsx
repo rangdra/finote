@@ -96,7 +96,7 @@ export default function App() {
       </nav>
 
       <TransactionSheet editing={editing} categories={categories.list} assets={assets.list} onClose={() => setEditing(undefined)}
-        onAdded={(date) => {
+        onSaved={(date) => {
           setTab('home')
           setMonth(monthOf(date))
           setScrollTo(date)
