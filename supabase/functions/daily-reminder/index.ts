@@ -33,12 +33,18 @@ Deno.serve(async (req) => {
     if (!body.test || !u.user) return new Response('forbidden', { status: 403, headers: CORS })
     const { data: mine } = await db.from('push_subscriptions').select('endpoint, p256dh, auth').eq('user_id', u.user.id)
     const payload = JSON.stringify({ title: 'Test notifikasi', body: 'Notifikasi My Finote berfungsi 🎉', url: '/' })
-    const sent = await sendAll(db, mine ?? [], payload)
-    return Response.json({ subscriptions: mine?.length ?? 0, sent }, { headers: CORS })
+    const { sent, errors } = await sendAll(db, mine ?? [], payload)
+    return Response.json({ subscriptions: mine?.length ?? 0, sent, errors }, { headers: CORS })
   }
 
   const { data: subs, error: e1 } = await db.from('push_subscriptions').select('user_id, endpoint, p256dh, auth')
   if (e1) return new Response(e1.message, { status: 500 })
+
+  // cron secret + {"test": true}: kirim notifikasi test ke semua langganan (untuk cek dari terminal)
+  if ((await req.json().catch(() => ({}))).test) {
+    const payload = JSON.stringify({ title: 'Test notifikasi', body: 'Notifikasi My Finote berfungsi 🎉', url: '/' })
+    return Response.json({ subscriptions: subs.length, ...(await sendAll(db, subs, payload)) })
+  }
   // "dicatat hari ini" = created_at hari ini (tanggal transaksinya bebas); yang sudah dihapus tidak dihitung
   const { data: recorded, error: e2 } = await db
     .from('transactions')
@@ -55,24 +61,26 @@ Deno.serve(async (req) => {
     url: '/',
   })
 
-  const sent = await sendAll(db, targets, payload)
-  return Response.json({ subscriptions: subs.length, targets: targets.length, sent })
+  const { sent, errors } = await sendAll(db, targets, payload)
+  return Response.json({ subscriptions: subs.length, targets: targets.length, sent, errors })
 })
 
 type Sub = { endpoint: string; p256dh: string; auth: string }
 
 async function sendAll(db: ReturnType<typeof createClient>, subs: Sub[], payload: string) {
   let sent = 0
+  const errors: string[] = []
   for (const s of subs) {
     try {
       await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, payload)
       sent++
     } catch (err) {
-      const status = (err as { statusCode?: number }).statusCode
+      const { statusCode: status, body } = err as { statusCode?: number; body?: string }
+      errors.push(`${status ?? '?'} ${body || (err as Error).message}`.slice(0, 200))
       // langganan kedaluwarsa / dicabut dari browser: hapus agar tidak dicoba lagi
       if (status === 404 || status === 410) await db.from('push_subscriptions').delete().eq('endpoint', s.endpoint)
       else console.error('push gagal', status, err)
     }
   }
-  return sent
+  return { sent, errors }
 }

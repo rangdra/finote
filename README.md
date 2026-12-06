@@ -12,7 +12,7 @@ npm run build    # build produksi ke dist/
 ## Setup Supabase (sekali)
 
 1. Buat project di https://supabase.com/dashboard.
-2. **SQL Editor** → New query → paste isi [`supabase/schema.sql`](supabase/schema.sql) → **Run**. Lalu ulangi untuk migrasi berikutnya secara berurutan: [`supabase/002_assets.sql`](supabase/002_assets.sql), [`supabase/003_category_order.sql`](supabase/003_category_order.sql), lalu [`supabase/004_push.sql`](supabase/004_push.sql).
+2. **SQL Editor** → New query → paste isi [`supabase/schema.sql`](supabase/schema.sql) → **Run**. Lalu ulangi untuk migrasi berikutnya secara berurutan: [`supabase/002_assets.sql`](supabase/002_assets.sql), [`supabase/003_category_order.sql`](supabase/003_category_order.sql), [`supabase/004_push.sql`](supabase/004_push.sql), lalu [`supabase/006_reminder_grants.sql`](supabase/006_reminder_grants.sql).
 3. **Authentication → Sign In / Providers → Email**: matikan **Allow new users to sign up** dan **Confirm email**.
 4. **Authentication → Users → Add user → Create new user**: isi email + password kamu.
 5. **Project Settings → API Keys**: salin Project URL dan publishable key ke `.env.local`

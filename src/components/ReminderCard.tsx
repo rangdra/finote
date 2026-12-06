@@ -62,7 +62,12 @@ export function ReminderCard() {
     const { data, error } = await supabase.functions.invoke('daily-reminder', { body: { test: true } })
     setBusy(false)
     if (error) return setMsg(`Gagal: ${error.message}`)
-    setMsg(data?.sent ? 'Terkirim. Notifikasi muncul dalam beberapa detik.' : 'Gagal: perangkat ini belum terdaftar. Matikan lalu nyalakan lagi switch-nya.')
+    if (data?.sent) return setMsg('Terkirim. Notifikasi muncul dalam beberapa detik.')
+    setMsg(
+      data?.subscriptions
+        ? `Gagal: server push menolak (${(data.errors ?? []).join('; ')})`
+        : 'Gagal: perangkat ini belum terdaftar. Matikan lalu nyalakan lagi switch-nya.',
+    )
   }
 
   const unavailable = !supported
