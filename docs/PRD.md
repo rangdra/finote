@@ -124,6 +124,15 @@ Tab bar bawah: **Beranda**, **Laporan**, **Pengaturan**. Tombol **+** melayang t
 - Belum ada saldo per aset maupun transfer antar aset.
 - Supabase: tabel `assets` + kolom `transactions.asset_id` (migrasi `supabase/002_assets.sql`).
 
+### 4.12 Pengingat push
+
+- Pengaturan → **Pengingat 20.00 WIB** (default mati, per perangkat).
+- Tiap 20.00 WIB server mengirim push jika hari ini (WIB) belum ada transaksi yang **dicatat** (created_at hari ini, tanggal transaksi bebas).
+- Transaksi yang belum tersinkron tidak terlihat server, jadi pengingat tetap bisa muncul.
+- iPhone: hanya di aplikasi yang dipasang ke layar utama (iOS 16.4+). Logout menghentikan pengingat di perangkat itu.
+- Saat switch ON ada tombol **Test Notif**: server langsung mengirim 1 push ke perangkat milik pengguna yang login.
+- Supabase: tabel `push_subscriptions` (004), Edge Function `daily-reminder`, jadwal pg_cron (005).
+
 ## 5. Model Data
 
 Semua id adalah UUID yang dibuat di klien (agar bisa dibuat offline).

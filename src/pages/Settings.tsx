@@ -6,6 +6,7 @@ import { logout, sync, useSyncState } from '../sync'
 import { SectionTitle } from '../components/common'
 import { ImportCard } from '../components/ImportCard'
 import { InstallCard } from '../components/InstallCard'
+import { ReminderCard } from '../components/ReminderCard'
 import { ask } from '../components/ConfirmDialog'
 import { Button } from '@/components/ui/button'
 
@@ -51,6 +52,7 @@ export function Settings({ email }: Props) {
       <h1 className="text-[22px] font-bold tracking-tight">Pengaturan</h1>
 
       <InstallCard />
+      <ReminderCard />
 
       <section className="flex flex-col gap-3">
         <SectionTitle>Sinkron</SectionTitle>

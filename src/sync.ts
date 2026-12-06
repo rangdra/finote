@@ -128,6 +128,17 @@ export function startAutoSync() {
 }
 
 export async function logout() {
+  // berhenti kirim pengingat ke perangkat ini; gagal (offline) tidak menghalangi logout
+  try {
+    const reg = await navigator.serviceWorker?.getRegistration()
+    const sub = await reg?.pushManager?.getSubscription()
+    if (sub) {
+      await supabase.from('push_subscriptions').delete().eq('endpoint', sub.endpoint)
+      await sub.unsubscribe()
+    }
+  } catch {
+    /* abaikan */
+  }
   await supabase.auth.signOut({ scope: 'local' })
   await Promise.all(TABLES.map((t) => db.table(t).clear()))
   for (const k of ['lastSync', ...TABLES.map((t) => `cursor:${t}`)]) localStorage.removeItem(k)

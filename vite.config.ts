@@ -13,7 +13,7 @@ export default defineConfig({
     tailwindcss(),
     VitePWA({
       registerType: 'autoUpdate',
-      workbox: { globPatterns: ['**/*.{js,css,html,svg,png,woff2}'] }, // woff lama tidak perlu di-precache
+      workbox: { globPatterns: ['**/*.{js,css,html,svg,png,woff2}'], importScripts: ['push-sw.js'] }, // woff lama tidak perlu di-precache; push-sw.js = handler notifikasi
       includeAssets: ['favicon.svg', 'apple-touch-icon.png'],
       manifest: {
         name: 'My Finote',
