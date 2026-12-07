@@ -1,4 +1,4 @@
-import { CloudCheck, CloudUpload, LogOut, RefreshCw, Trash2 } from 'lucide-react'
+import { CloudCheck, CloudUpload, LogOut, RefreshCw, RotateCw, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { activeTransactionCount, clearAllTransactions } from '../db'
 import { usePendingCount } from '../hooks'
@@ -45,6 +45,24 @@ export function Settings({ email }: Props) {
     if (!ok) return
     await clearAllTransactions()
     setCleared(`${n} transaksi dihapus.`)
+  }
+
+  const [refreshing, setRefreshing] = useState(false)
+  // PWA di HP sering lanjut dari memori tanpa cek service worker baru: paksa cek, tunggu versi baru aktif, lalu reload
+  async function onRefreshApp() {
+    setRefreshing(true)
+    const reg = await navigator.serviceWorker?.getRegistration().catch(() => undefined)
+    if (reg) {
+      await reg.update().catch(() => {}) // offline: tetap reload dari cache
+      const sw = reg.installing ?? reg.waiting
+      if (sw)
+        await new Promise<void>((done) => {
+          const check = () => (sw.state === 'activated' || sw.state === 'redundant') && done()
+          sw.addEventListener('statechange', check)
+          check()
+        })
+    }
+    location.reload()
   }
 
   return (
@@ -103,7 +121,13 @@ export function Settings({ email }: Props) {
           </Button>
         </div>
       </section>
-      <p className="text-center text-xs text-muted-foreground">My Finote v{__APP_VERSION__}</p>
+      <div className="flex flex-col items-center gap-1">
+        <Button variant="ghost" onClick={onRefreshApp} disabled={refreshing} className="text-primary">
+          <RotateCw className={refreshing ? 'animate-spin' : ''} />
+          {refreshing ? 'Memperbarui…' : 'Refresh aplikasi'}
+        </Button>
+        <p className="text-center text-xs text-muted-foreground">My Finote v{__APP_VERSION__}</p>
+      </div>
     </div>
   )
 }

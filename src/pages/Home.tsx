@@ -21,10 +21,10 @@ interface Props {
   onScrolled: () => void
   /** id kategori untuk memfilter daftar transaksi (dari Laporan) */
   categoryFilter: string | null
-  onClearFilter: () => void
+  setCategoryFilter: (id: string | null) => void
 }
 
-export function Home({ month, setMonth, categories, assets, onEdit, onAdd, onSeeReport, scrollTo, onScrolled, categoryFilter, onClearFilter }: Props) {
+export function Home({ month, setMonth, categories, assets, onEdit, onAdd, onSeeReport, scrollTo, onScrolled, categoryFilter, setCategoryFilter }: Props) {
   const txs = useMonthTransactions(month)
 
   // tunggu grup tanggalnya muncul (liveQuery) dan drawer selesai menutup, baru scroll
@@ -75,12 +75,18 @@ export function Home({ month, setMonth, categories, assets, onEdit, onAdd, onSee
           </SectionTitle>
           <ul className="no-scrollbar -mx-5 flex snap-x scroll-px-5 gap-3 overflow-x-auto px-5 pb-2">
             {byCategory.map((c) => (
-              <li key={c.categoryId} className="flex min-w-40 snap-start items-center gap-3 rounded-2xl bg-card p-3 shadow-card">
-                <CategoryTile id={c.categoryId} name={c.name} />
-                <div className="min-w-0">
-                  <p className="truncate text-sm text-muted-foreground">{c.name}</p>
-                  <p className="text-[15px] font-semibold whitespace-nowrap">{formatRupiah(c.total)}</p>
-                </div>
+              <li key={c.categoryId} className="snap-start">
+                <button
+                  onClick={() => setCategoryFilter(categoryFilter === c.categoryId ? null : c.categoryId)}
+                  aria-pressed={categoryFilter === c.categoryId}
+                  className={`flex min-w-40 items-center gap-3 rounded-2xl bg-card p-3 text-left shadow-card ${categoryFilter === c.categoryId ? 'ring-2 ring-primary ring-inset' : ''}`}
+                >
+                  <CategoryTile id={c.categoryId} name={c.name} />
+                  <div className="min-w-0">
+                    <p className="truncate text-sm text-muted-foreground">{c.name}</p>
+                    <p className="text-[15px] font-semibold whitespace-nowrap">{formatRupiah(c.total)}</p>
+                  </div>
+                </button>
               </li>
             ))}
           </ul>
@@ -92,7 +98,7 @@ export function Home({ month, setMonth, categories, assets, onEdit, onAdd, onSee
           <span className="truncate">
             Kategori: <span className="font-semibold">{categories.get(categoryFilter)?.name ?? 'Tanpa kategori'}</span>
           </span>
-          <Button variant="ghost" size="sm" onClick={onClearFilter} className="h-8 shrink-0 gap-1 px-2">
+          <Button variant="ghost" size="sm" onClick={() => setCategoryFilter(null)} className="h-8 shrink-0 gap-1 px-2">
             <X className="size-4" /> Hapus filter
           </Button>
         </div>

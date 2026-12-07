@@ -74,7 +74,7 @@ export default function App() {
             scrollTo={scrollTo}
             onScrolled={() => setScrollTo(null)}
             categoryFilter={categoryFilter}
-            onClearFilter={() => setCategoryFilter(null)}
+            setCategoryFilter={setCategoryFilter}
           />
         )}
         {tab === 'reports' && (
