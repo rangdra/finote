@@ -29,6 +29,7 @@ export default function App() {
   const [month, setMonth] = useState(() => monthOf(todayISO()))
   const [editing, setEditing] = useState<Transaction | null | undefined>(undefined)
   const [scrollTo, setScrollTo] = useState<string | null>(null)
+  const [categoryFilter, setCategoryFilter] = useState<string | null>(null)
   const [, setTheme, isDark] = useTheme()
   const categories = useCategories()
   const assets = useAssets()
@@ -72,9 +73,22 @@ export default function App() {
             onSeeReport={() => setTab('reports')}
             scrollTo={scrollTo}
             onScrolled={() => setScrollTo(null)}
+            categoryFilter={categoryFilter}
+            onClearFilter={() => setCategoryFilter(null)}
           />
         )}
-        {tab === 'reports' && <Reports month={month} setMonth={setMonth} categories={categories.byId} />}
+        {tab === 'reports' && (
+          <Reports
+            month={month}
+            setMonth={setMonth}
+            categories={categories.byId}
+            onPickCategory={(id) => {
+              setCategoryFilter(id)
+              setTab('home')
+              window.scrollTo(0, 0)
+            }}
+          />
+        )}
         {tab === 'master' && <Master categories={categories.list} assets={assets.list} />}
         {tab === 'settings' && <Settings email={session.user.email ?? ''} />}
       </main>
@@ -98,6 +112,7 @@ export default function App() {
       <TransactionSheet editing={editing} categories={categories.list} assets={assets.list} onClose={() => setEditing(undefined)}
         onSaved={(date) => {
           setTab('home')
+          setCategoryFilter(null) // grup tanggal tujuan scroll bisa tersembunyi oleh filter
           setMonth(monthOf(date))
           setScrollTo(date)
         }}

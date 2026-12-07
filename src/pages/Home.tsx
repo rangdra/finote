@@ -1,5 +1,5 @@
 import { useEffect, type ReactNode } from 'react'
-import { ArrowDownLeft, ArrowUpRight, ReceiptText } from 'lucide-react'
+import { ArrowDownLeft, ArrowUpRight, ReceiptText, X } from 'lucide-react'
 import type { Asset, Category, Transaction } from '../db'
 import { useMonthTransactions } from '../hooks'
 import { CategoryTile, MonthNav, SectionTitle } from '../components/common'
@@ -19,9 +19,12 @@ interface Props {
   /** tanggal grup yang perlu di-scroll (setelah simpan transaksi) */
   scrollTo: string | null
   onScrolled: () => void
+  /** id kategori untuk memfilter daftar transaksi (dari Laporan) */
+  categoryFilter: string | null
+  onClearFilter: () => void
 }
 
-export function Home({ month, setMonth, categories, assets, onEdit, onAdd, onSeeReport, scrollTo, onScrolled }: Props) {
+export function Home({ month, setMonth, categories, assets, onEdit, onAdd, onSeeReport, scrollTo, onScrolled, categoryFilter, onClearFilter }: Props) {
   const txs = useMonthTransactions(month)
 
   // tunggu grup tanggalnya muncul (liveQuery) dan drawer selesai menutup, baru scroll
@@ -38,7 +41,8 @@ export function Home({ month, setMonth, categories, assets, onEdit, onAdd, onSee
   const byCategory = expenseByCategory(txs, categories)
 
   const byDate = new Map<string, Transaction[]>()
-  for (const t of [...txs].sort((a, b) => b.date.localeCompare(a.date) || b.createdAt.localeCompare(a.createdAt))) {
+  const listed = categoryFilter ? txs.filter((t) => t.categoryId === categoryFilter) : txs
+  for (const t of [...listed].sort((a, b) => b.date.localeCompare(a.date) || b.createdAt.localeCompare(a.createdAt))) {
     byDate.set(t.date, [...(byDate.get(t.date) ?? []), t])
   }
 
@@ -83,7 +87,18 @@ export function Home({ month, setMonth, categories, assets, onEdit, onAdd, onSee
         </section>
       )}
 
-      {txs.length === 0 ? (
+      {categoryFilter && (
+        <div className="flex items-center justify-between gap-2 rounded-2xl bg-accent px-4 py-2.5 text-sm">
+          <span className="truncate">
+            Kategori: <span className="font-semibold">{categories.get(categoryFilter)?.name ?? 'Tanpa kategori'}</span>
+          </span>
+          <Button variant="ghost" size="sm" onClick={onClearFilter} className="h-8 shrink-0 gap-1 px-2">
+            <X className="size-4" /> Hapus filter
+          </Button>
+        </div>
+      )}
+
+      {listed.length === 0 ? (
         <section className="flex flex-col items-center gap-3 rounded-2xl bg-card px-6 py-10 text-center shadow-card">
           <span className="grid size-12 place-items-center rounded-2xl bg-accent text-primary">
             <ReceiptText className="size-6" />

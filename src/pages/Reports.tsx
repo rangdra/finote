@@ -8,7 +8,12 @@ import { rankColor } from '../lib/categoryStyle'
 
 const short = (s: string) => (s.length > 12 ? s.slice(0, 11) + '…' : s)
 
-export function Reports({ month, setMonth, categories }: { month: string; setMonth: (m: string) => void; categories: Map<string, Category> }) {
+export function Reports({ month, setMonth, categories, onPickCategory }: {
+  month: string
+  setMonth: (m: string) => void
+  categories: Map<string, Category>
+  onPickCategory: (categoryId: string) => void
+}) {
   const txs = useMonthTransactions(month)
   const { income, expense } = summarize(txs)
   const rows = expenseByCategory(txs, categories)
@@ -87,20 +92,22 @@ export function Reports({ month, setMonth, categories }: { month: string; setMon
             </div>
             <ul className="divide-y divide-border border-t border-border">
               {rows.map((r, i) => (
-                <li key={r.categoryId} className="flex items-center gap-3 px-4 py-3">
-                  <CategoryTile id={r.categoryId} name={r.name} color={rankColor(i)} />
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-baseline justify-between gap-2">
-                      <p className="truncate font-medium">{r.name}</p>
-                      <p className="font-semibold whitespace-nowrap">{formatRupiah(r.total)}</p>
-                    </div>
-                    <div className="mt-1.5 flex items-center gap-2">
-                      <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-muted">
-                        <div className="h-full rounded-full" style={{ width: `${r.pct}%`, background: rankColor(i) }} />
+                <li key={r.categoryId}>
+                  <button onClick={() => onPickCategory(r.categoryId)} className="flex w-full items-center gap-3 px-4 py-3 text-left">
+                    <CategoryTile id={r.categoryId} name={r.name} color={rankColor(i)} />
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-baseline justify-between gap-2">
+                        <p className="truncate font-medium">{r.name}</p>
+                        <p className="font-semibold whitespace-nowrap">{formatRupiah(r.total)}</p>
                       </div>
-                      <span className="w-9 text-right text-xs text-muted-foreground">{Math.round(r.pct)}%</span>
+                      <div className="mt-1.5 flex items-center gap-2">
+                        <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-muted">
+                          <div className="h-full rounded-full" style={{ width: `${r.pct}%`, background: rankColor(i) }} />
+                        </div>
+                        <span className="w-9 text-right text-xs text-muted-foreground">{Math.round(r.pct)}%</span>
+                      </div>
                     </div>
-                  </div>
+                  </button>
                 </li>
               ))}
             </ul>
