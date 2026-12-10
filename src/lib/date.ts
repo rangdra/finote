@@ -5,6 +5,12 @@ export function todayISO(d = new Date()): string {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
 }
 
+export function formatLocalDateTime(iso: string): string | null {
+  const d = new Date(iso)
+  if (Number.isNaN(d.getTime())) return null
+  return `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${pad(d.getFullYear() % 100)} ${pad(d.getHours())}:${pad(d.getMinutes())}`
+}
+
 /** "2026-12-04" → "2026-12" */
 export const monthOf = (dateISO: string) => dateISO.slice(0, 7)
 

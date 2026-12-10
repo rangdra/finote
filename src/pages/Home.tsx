@@ -5,7 +5,7 @@ import { useMonthTransactions } from '../hooks'
 import { CategoryTile, MonthNav, SectionTitle } from '../components/common'
 import { expenseByCategory, summarize } from '../lib/summary'
 import { formatRupiah } from '../lib/money'
-import { dayLabel } from '../lib/date'
+import { dayLabel, formatLocalDateTime } from '../lib/date'
 import { Button } from '@/components/ui/button'
 
 interface Props {
@@ -126,20 +126,28 @@ export function Home({ month, setMonth, categories, assets, onEdit, onAdd, onSee
               <ul className="divide-y divide-border rounded-2xl bg-card shadow-card">
                 {items.map((t) => {
                   const cat = categories.get(t.categoryId)
+                  const createdAtLabel = formatLocalDateTime(t.createdAt)
                   return (
                     <li key={t.id}>
                       <button onClick={() => onEdit(t)} className="flex w-full items-center gap-3 px-4 py-3.5 text-left">
                         <CategoryTile id={t.categoryId} name={cat?.name ?? '?'} />
                         <div className="min-w-0 flex-1">
-                          <p className="truncate font-medium">{cat?.name ?? 'Tanpa kategori'}</p>
+                          <p className="truncate font-medium">{t.note || 'Tanpa catatan'}</p>
                           <p className="truncate text-sm text-muted-foreground">
-                            {[t.assetId && assets.get(t.assetId)?.name, t.note].filter(Boolean).join(' · ') || (t.type === 'income' ? 'Pemasukan' : 'Pengeluaran')}
+                            {[t.assetId && assets.get(t.assetId)?.name, cat?.name ?? 'Tanpa kategori'].filter(Boolean).join(' · ')}
                           </p>
                         </div>
-                        <p className={`font-semibold whitespace-nowrap ${t.type === 'income' ? 'text-income' : ''}`}>
-                          {t.type === 'income' ? '+' : '−'}
-                          {formatRupiah(t.amount)}
-                        </p>
+                        <div className="shrink-0 text-right">
+                          <p className={`font-semibold whitespace-nowrap ${t.type === 'income' ? 'text-income' : ''}`}>
+                            {t.type === 'income' ? '+' : '−'}
+                            {formatRupiah(t.amount)}
+                          </p>
+                          {createdAtLabel && (
+                            <time dateTime={t.createdAt} className="block text-xs/5 whitespace-nowrap text-muted-foreground">
+                              {createdAtLabel}
+                            </time>
+                          )}
+                        </div>
                       </button>
                     </li>
                   )

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { applyKey, formatRupiah } from './money'
-import { dayLabel, monthOf, shiftMonth, timeAgo, todayISO } from './date'
+import { dayLabel, formatLocalDateTime, monthOf, shiftMonth, timeAgo, todayISO } from './date'
 import { initials } from './categoryStyle'
 import { expenseByCategory, summarize } from './summary'
 import type { Category, Transaction } from '../db'
@@ -64,6 +64,11 @@ describe('date', () => {
     expect(monthOf('2026-12-04')).toBe('2026-12')
     expect(shiftMonth('2026-12', 1)).toBe('2027-01')
     expect(shiftMonth('2026-01', -1)).toBe('2025-12')
+  })
+
+  it('format tanggal dan jam lokal dari timestamp', () => {
+    expect(formatLocalDateTime(new Date(2026, 0, 5, 14, 7).toISOString())).toBe('05/01/26 14:07')
+    expect(formatLocalDateTime('')).toBeNull()
   })
 })
 
